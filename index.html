@@ -6,9 +6,62 @@
 <title>The Wedding of Nina &amp; Febri — 28 November 2027</title>
 <meta name="description" content="Undangan Pernikahan Nia Rinawati (Nina) &amp; M Febri Bayu Setiawan — Minggu, 28 November 2027, Candimulyo, Magelang.">
 <script>
-/* Mode Bagikan Undangan (?share=1): tandai sejak <head> supaya cover & isi
-   undangan tidak pernah tampil sekilas sebelum halaman bagikan siap. */
-(function(){ try { if (new URLSearchParams(location.search).get('share') === '1') document.documentElement.classList.add('share-mode'); } catch(e){} })();
+/* ===== Rute URL cantik per pelanggan =====
+   Satu domain untuk semua pelanggan, beda di segmen path saja:
+     pakseh.my.id/<slug>           -> undangan pelanggan itu
+     pakseh.my.id/<slug>/bagikan  -> halaman Bagikan Undangan
+     pakseh.my.id/<slug>?to=Nama  -> undangan dengan nama tamu
+   Cara lama tetap didukung: ?slug=<slug>, ?share=1, ?to=Nama.
+   ?slug= selalu menang atas slug dari path.
+   File yang sama dipakai sebagai index.html DAN 404.html di GitHub Pages
+   (fallback SPA), jadi rute dibaca dari location.pathname apa adanya.
+   Bila rute cantik terdeteksi, <base> diarahkan ke akar situs supaya aset
+   (assets/...) tetap ketemu dari kedalaman path mana pun.
+   Mode Bagikan ditandai sejak <head> supaya cover & isi undangan tidak
+   pernah tampil sekilas sebelum halaman bagikan siap. */
+(function(){
+  try {
+    var qs = new URLSearchParams(location.search);
+    var segs = location.pathname.split('/').filter(function(s){ return s !== ''; });
+    try { segs = segs.map(function(s){ return decodeURIComponent(s); }); } catch(e){}
+    var prefix = [];
+    var host = location.hostname || '';
+    if (segs.length >= 3 && segs[0] === 'spaces' && segs[1] === 'v2') {
+      /* pratinjau Muse: /spaces/v2/<artifact>/ adalah akar situs */
+      prefix = segs.slice(0, 3); segs = segs.slice(3);
+    } else if (/\.github\.io$/i.test(host) && segs.length >= 1) {
+      /* GitHub Pages project site: segmen pertama adalah nama repo */
+      prefix = segs.slice(0, 1); segs = segs.slice(1);
+    }
+    if (segs.length && /^(index|404)\.html?$/i.test(segs[segs.length - 1])) segs = segs.slice(0, -1);
+    var RESERVED = { assets:1, bagikan:1, share:1, generator:1, 'favicon.ico':1, 'robots.txt':1 };
+    var pathSlug = '';
+    if (segs.length && !RESERVED[segs[0].toLowerCase()] && /^[a-z0-9][a-z0-9-]*[a-z0-9]$|^[a-z0-9]$/i.test(segs[0])) pathSlug = segs[0];
+    var sharePath = !!(segs.length >= 2 && /^(bagikan|share)$/i.test(segs[1]));
+    var slug = (qs.get('slug') || '').trim() || pathSlug || 'nina-febri';
+    var share = qs.get('share') === '1' || sharePath;
+    var siteRoot = '/' + (prefix.length ? prefix.join('/') + '/' : '');
+    window.__route = { slug: slug, share: share, pathSlug: pathSlug, siteRoot: siteRoot };
+    /* pembuat link cantik: (base, slug, nama) -> https://pakseh.my.id/<slug>?to=Nama */
+    window.__prettyGuestLink = function(base, sl, name){
+      var b = String(base || 'https://pakseh.my.id/').trim().split('?')[0].split('#')[0];
+      if (!b) b = 'https://pakseh.my.id/';
+      b = b.replace(/\/+$/, '');
+      var suf = '/' + sl;
+      if (b.slice(-suf.length) !== suf) b += suf;
+      return name ? b + '?to=' + encodeURIComponent(name) : b;
+    };
+    window.__prettyShareLink = function(base, sl){
+      return window.__prettyGuestLink(base, sl, '') + '/bagikan';
+    };
+    if (pathSlug || sharePath) {
+      var baseEl = document.createElement('base');
+      baseEl.href = siteRoot;
+      document.head.appendChild(baseEl);
+    }
+    if (share) document.documentElement.classList.add('share-mode');
+  } catch(e){}
+})();
 </script>
 <script>
 /* ===== Ambil data undangan SEDINI mungkin =====
@@ -21,7 +74,7 @@
 (function(){
   try {
     if (!window.fetch) return;
-    var slug = (new URLSearchParams(location.search).get('slug') || 'nina-febri').trim() || 'nina-febri';
+    var slug = ((window.__route && window.__route.slug) || 'nina-febri').trim() || 'nina-febri';
     window.__invDataPromise = fetch('https://ciwmkffvmnfclwlmpfov.supabase.co/rest/v1/invitations?slug=eq.' + encodeURIComponent(slug) + '&select=id,title,data,published,expires_at', {
       headers: { 'apikey': 'sb_publishable_SCv0mfNoT8ynKowuHCeilA_VMsDbtGN', 'Authorization': 'Bearer sb_publishable_SCv0mfNoT8ynKowuHCeilA_VMsDbtGN' }
     }).then(function(r){ return r.ok ? r.json() : null; })
@@ -579,7 +632,7 @@ body{margin:0}
   var cover = document.getElementById('cover');
   var boot = document.getElementById('boot');
   var params = new URLSearchParams(location.search);
-  var slug = (params.get('slug') || 'nina-febri').trim() || 'nina-febri';
+  var slug = ((window.__route && window.__route.slug) || params.get('slug') || 'nina-febri').trim() || 'nina-febri';
   var cache = null;
   try {
     var raw = localStorage.getItem('inv-cache-' + slug);
@@ -1544,7 +1597,8 @@ body{margin:0}
 
 <script>
 /* ================= Sinkronisasi Supabase — Pakseh Invitation =================
-   Data undangan diambil per ?slug= (default nina-febri) dari tabel invitations.
+   Data undangan diambil per slug — dari path /<slug> atau ?slug=
+   (default nina-febri) — dari tabel invitations.
    Bila data kosong atau fetch gagal, undangan tampil penuh dengan data bawaan. */
 (function(){
   "use strict";
@@ -1552,7 +1606,7 @@ body{margin:0}
   var SB_KEY = 'sb_publishable_SCv0mfNoT8ynKowuHCeilA_VMsDbtGN';
   if (!window.fetch) return;
   var params = new URLSearchParams(location.search);
-  var slug = (params.get('slug') || 'nina-febri').trim() || 'nina-febri';
+  var slug = ((window.__route && window.__route.slug) || params.get('slug') || 'nina-febri').trim() || 'nina-febri';
   var HEAD = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
   var rootEl = document.documentElement;
 
@@ -2107,8 +2161,8 @@ body{margin:0}
     <div class="gen-card">
       <h3>Generator Link Tamu</h3>
       <p class="sub">Buat link undangan dengan nama tamu, lalu kirim lewat WhatsApp.</p>
-      <label for="genBase">Link dasar undangan (alamat publik tempat undangan di hosting)</label>
-      <input id="genBase" type="url" placeholder="cth: https://pakseh.inveet.my.id/bayu-nina/" autocomplete="off">
+      <label for="genBase">Link dasar undangan (domain undangan)</label>
+      <input id="genBase" type="url" placeholder="cth: https://pakseh.my.id/" autocomplete="off">
       <label for="genName">Nama tamu</label>
       <input id="genName" type="text" placeholder="cth: Bapak Andi &amp; Keluarga" autocomplete="off">
       <label for="genPhone">Nomor WhatsApp tamu (opsional)</label>
@@ -2141,15 +2195,16 @@ body{margin:0}
     var tpl = 'Assalamu\u2019alaikum Warahmatullahi Wabarakatuh\n\nKepada Yth.\n{nama}\ndi tempat\n\nDengan memohon rahmat dan ridha Allah SWT, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk menghadiri pernikahan kami, Nina & Febri, pada Minggu, 28 November 2027.\n\nUndangan digital kami:\n{link}\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila berkenan hadir dan memberikan doa restu.\n\nWassalamu\u2019alaikum Warahmatullahi Wabarakatuh';
     function makeLink(){
       var name = nameEl.value.trim();
-      var base = baseEl.value.trim();
-      if (!name || !base) return '';
-      var slug = params.get('slug') || 'nina-febri';
+      if (!name) return '';
+      var base = baseEl.value.trim() || 'https://pakseh.my.id/';
+      var slug = (window.__route && window.__route.slug) || params.get('slug') || 'nina-febri';
+      if (window.__prettyGuestLink) return window.__prettyGuestLink(base, slug, name);
       var sep = base.indexOf('?') >= 0 ? '&' : '?';
       return base + sep + 'slug=' + encodeURIComponent(slug) + '&to=' + encodeURIComponent(name);
     }
     function refresh(){
       var link = makeLink();
-      linkEl.textContent = link || (baseEl.value.trim() ? 'Isi nama tamu dulu ya' : 'Isi link dasar + nama tamu dulu ya');
+      linkEl.textContent = link || 'Isi nama tamu dulu ya';
       msgEl.value = tpl.replace('{nama}', nameEl.value.trim() || '{nama}').replace('{link}', link || '{link}');
     }
     function copyText(t, btn){
@@ -2170,12 +2225,13 @@ body{margin:0}
     });
     document.getElementById('genClose').addEventListener('click', function(){ panel.classList.remove('show'); });
     panel.classList.add('show');
+    if (!baseEl.value.trim()) baseEl.value = 'https://pakseh.my.id/';
     refresh();
     setTimeout(function(){ nameEl.focus(); }, 300);
   })();
   </script>
 
-  <!-- ================= HALAMAN BAGIKAN UNDANGAN (?share=1) =================
+  <!-- ================= HALAMAN BAGIKAN UNDANGAN (/<slug>/bagikan atau ?share=1) =================
        Halaman khusus mempelai/pembeli: kelola daftar tamu, buat link nama,
        kirim via WhatsApp, dan lihat RSVP — tanpa masuk dashboard admin. -->
   <style>
@@ -2382,7 +2438,7 @@ body{margin:0}
       <h3>Pengaturan</h3>
       <label for="shBaseUrl">Link dasar undangan</label>
       <input id="shBaseUrl" type="url" placeholder="https://pakseh.my.id/" autocomplete="off">
-      <p class="hint">Link per tamu dibuat dari alamat ini ditambah nama tamu, contoh: <span id="shBaseExample">https://pakseh.my.id/?slug=nina-febri&amp;to=Nama+Tamu</span></p>
+      <p class="hint">Link per tamu dibuat dari alamat ini ditambah alamat undangan dan nama tamu, contoh: <span id="shBaseExample">https://pakseh.my.id/nina-febri?to=Nama+Tamu</span></p>
       <div class="sh-btnrow">
         <button class="sh-btn ghost" type="button" data-close>Tutup</button>
         <button class="sh-btn" id="shSetSave" type="button">Simpan</button>
@@ -2396,8 +2452,8 @@ body{margin:0}
   (function(){
     "use strict";
     var params = new URLSearchParams(location.search);
-    if (params.get('share') !== '1') return;
-    var slug = (params.get('slug') || 'nina-febri').trim() || 'nina-febri';
+    if (!(window.__route && window.__route.share) && params.get('share') !== '1') return;
+    var slug = ((window.__route && window.__route.slug) || params.get('slug') || 'nina-febri').trim() || 'nina-febri';
     var SB_URL = 'https://ciwmkffvmnfclwlmpfov.supabase.co';
     var SB_KEY = 'sb_publishable_SCv0mfNoT8ynKowuHCeilA_VMsDbtGN';
     var HEAD = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
@@ -2452,6 +2508,8 @@ body{margin:0}
 
     /* ---------- link & pesan per tamu ---------- */
     function guestLink(name){
+      /* format cantik: https://pakseh.my.id/<slug>?to=Nama+Tamu */
+      if (window.__prettyGuestLink) return window.__prettyGuestLink(baseUrl || DEFAULT_BASE, slug, name);
       var base = (baseUrl || DEFAULT_BASE).trim();
       var sep = base.indexOf('?') >= 0 ? '&' : '?';
       return base + sep + 'slug=' + encodeURIComponent(slug) + '&to=' + encodeURIComponent(name);
@@ -2714,7 +2772,7 @@ body{margin:0}
     document.getElementById('shSetBtn').addEventListener('click', function(){
       document.getElementById('shBaseUrl').value = baseUrl;
       document.getElementById('shBaseExample').textContent =
-        (baseUrl || DEFAULT_BASE) + '?slug=' + slug + '&to=Nama+Tamu';
+        guestLink('') + '?to=Nama+Tamu';
       openOverlay('shSetOverlay');
     });
     document.getElementById('shSetSave').addEventListener('click', function(){
@@ -2795,8 +2853,7 @@ body{margin:0}
 
     /* ---------- data undangan: nama mempelai + id untuk tamu/RSVP ---------- */
     var openInv = document.getElementById('shareOpenInv');
-    openInv.setAttribute('href', guestLink('').replace(/&to=$/, '').replace(/\?to=$/, ''));
-    openInv.setAttribute('href', (baseUrl || DEFAULT_BASE) + ((baseUrl || DEFAULT_BASE).indexOf('?') >= 0 ? '&' : '?') + 'slug=' + encodeURIComponent(slug));
+    openInv.setAttribute('href', guestLink(''));
 
     var cached = window.__invCache;
     if (cached && cached.id) invId = cached.id;
