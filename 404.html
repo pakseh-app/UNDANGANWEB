@@ -134,22 +134,22 @@
       document.documentElement.classList.add('home-mode');
       try { document.title = 'Pakseh Invitation — Undangan Digital Pernikahan'; } catch(e){}
     }
-    /* ===== Pilihan template (Elegant / Premium / Jawa Klasik) =====
-       Sumber utama: data.theme.template dari admin ("premium" / "jawa";
-       kosong / "elegant" = tema Elegant yang sekarang). Parameter
-       ?template=premium, ?template=jawa, atau ?template=elegant menang
-       sebagai pratinjau manual. Kelas dipasang
-       di <html> sejak <head> supaya cover tidak berkedip gaya.
-       Khusus host pratinjau Muse (pathname mengandung /spaces/): tanpa
-       ?template=, pratinjau dipaksa Jawa Klasik supaya tema baru bisa dicek di
-       Space sampai fix sebelum di-upload. Di domain lain (pakseh.my.id)
-       perilaku tetap murni dari data admin, dan ?template=elegant tetap
-       bisa dipakai untuk melihat Elegant di mana pun. */
+    /* ===== Pilihan template (Elegant / Premium / Jawa Klasik / Noir /
+       Floral / Crayon) =====
+       Sumber utama: data.theme.template dari admin ("premium" / "jawa" /
+       "noir" / "floral" / "crayon"; kosong / "elegant" = tema Elegant).
+       Parameter ?template=... menang sebagai pratinjau manual (dipakai
+       tautan demo katalog). Kelas dipasang di <html> sejak <head> supaya
+       cover tidak berkedip gaya.
+       TIDAK ADA lagi tema paksa di host pratinjau Muse: dulu pratinjau
+       /spaces/ tanpa ?template= selalu dipaku ke satu tema (terakhir
+       "crayon"), dan karena semua pemakai tema membaca
+       __templateParam lebih dulu daripada data admin, tema pilihan admin
+       TIDAK PERNAH tampil di pratinjau — undangan terlihat "tidak berubah"
+       walau tema sudah diganti & disimpan. Sekarang pratinjau mengikuti
+       data admin persis seperti di domain produksi. */
     var tplParam = (qs.get('template') || '').trim().toLowerCase();
     window.__templateParam = (tplParam === 'premium' || tplParam === 'jawa' || tplParam === 'elegant' || tplParam === 'noir' || tplParam === 'floral' || tplParam === 'crayon') ? tplParam : '';
-    if (!window.__templateParam && !katalog && !home && (location.pathname || '').indexOf('/spaces/') !== -1) {
-      window.__templateParam = 'crayon';
-    }
     if (window.__templateParam === 'premium') document.documentElement.classList.add('template-premium');
     if (window.__templateParam === 'jawa') document.documentElement.classList.add('template-jawa');
     if (window.__templateParam === 'noir') document.documentElement.classList.add('template-noir');
@@ -165,13 +165,18 @@
    dokumen (±160KB), sehingga pada kunjungan pertama data admin hampir selalu
    kalah cepat dari batas tunggu layar pembuka: cover tampil dengan foto &
    warna bawaan, lalu berubah saat data tiba (kedip yang dilaporkan tamu).
-   Skrip sinkronisasi memakai promise yang sama ini — tidak ada fetch ganda. */
+   Skrip sinkronisasi memakai promise yang sama ini — tidak ada fetch ganda.
+   cache:'no-store': data WAJIB selalu segar dari server. Tanpa itu, respons
+   REST yang tersimpan di cache HTTP browser bisa terus menyajikan tema/data
+   lama setelah admin mengganti tema — undangan terlihat "tidak berubah"
+   walau perubahan sudah tersimpan. */
 (function(){
   try {
     if (!window.fetch) return;
     if (window.__route && window.__route.home) return;
     var slug = ((window.__route && window.__route.slug) || 'nina-febri').trim() || 'nina-febri';
     window.__invDataPromise = fetch('https://ciwmkffvmnfclwlmpfov.supabase.co/rest/v1/invitations?slug=eq.' + encodeURIComponent(slug) + '&select=id,title,data,published,expires_at', {
+      cache: 'no-store',
       headers: { 'apikey': 'sb_publishable_SCv0mfNoT8ynKowuHCeilA_VMsDbtGN', 'Authorization': 'Bearer sb_publishable_SCv0mfNoT8ynKowuHCeilA_VMsDbtGN' }
     }).then(function(r){ return r.ok ? r.json() : null; })
       .catch(function(){ return null; });
@@ -3992,7 +3997,7 @@ html.template-crayon #boot .boot-line{background:linear-gradient(90deg,#ef7d9b,#
   /* ---------- ambil data undangan ----------
      Memakai fetch yang sudah dimulai sejak <head> (window.__invDataPromise)
      bila tersedia, supaya data tiba sedini mungkin; fallback: fetch di sini. */
-  var invPromise = window.__invDataPromise || fetch(SB_URL + '/rest/v1/invitations?slug=eq.' + encodeURIComponent(slug) + '&select=id,title,data,published,expires_at', { headers: HEAD })
+  var invPromise = window.__invDataPromise || fetch(SB_URL + '/rest/v1/invitations?slug=eq.' + encodeURIComponent(slug) + '&select=id,title,data,published,expires_at', { headers: HEAD, cache: 'no-store' })
     .then(function(r){ return r.ok ? r.json() : Promise.reject(new Error('invitations')); });
 
   /* ===== Gerbang anti-kedip (satu-satunya jalan membuka cover) =====
@@ -4688,7 +4693,7 @@ html.template-crayon #boot .boot-line{background:linear-gradient(90deg,#ef7d9b,#
     var phoneEl = document.getElementById('genPhone');
     var linkEl = document.getElementById('genLink');
     var msgEl = document.getElementById('genMsg');
-    var tpl = 'Assalamu\u2019alaikum Warahmatullahi Wabarakatuh\n\nKepada Yth.\n{nama}\ndi tempat\n\nDengan memohon rahmat dan ridha Allah SWT, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk menghadiri pernikahan kami, Nina & Febri, pada Minggu, 28 November 2027.\n\nUndangan digital kami:\n{link}\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila berkenan hadir dan memberikan doa restu.\n\nWassalamu\u2019alaikum Warahmatullahi Wabarakatuh';
+    var tpl = 'Assalamualaikum Warahmatullahi Wabarakatuh\n\nTanpa mengurangi rasa hormat, perkenankan kami mengundang Bapak/Ibu/Saudara/i *{nama}* untuk menghadiri acara kami.\n\n*Berikut link undangan kami,* untuk info lengkap dari acara bisa kunjungi :\n\n\u27a1 *{link}*\n\nMerupakan suatu kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan untuk hadir dan memberikan doa restu.\n\n*Mohon maaf perihal undangan hanya di bagikan melalui pesan ini.*\n\nTerima kasih banyak atas perhatiannya.\n\nWassalamualaikum Warahmatullahi Wabarakatuh\n\nSalam Hormat\nNina & Febri';
     function makeLink(){
       var name = nameEl.value.trim();
       if (!name) return '';
@@ -4919,7 +4924,7 @@ html.template-crayon #boot .boot-line{background:linear-gradient(90deg,#ef7d9b,#
       <p class="hint">Pesan ini dipakai tombol WhatsApp &amp; Bagikan untuk setiap tamu. Tersimpan otomatis di perangkat ini.</p>
       <label for="shTplText">Template pesan</label>
       <textarea id="shTplText" style="min-height:220px"></textarea>
-      <p class="sh-vars">Variabel: <code>{nama}</code> nama tamu &middot; <code>{link}</code> link undangan tamu &middot; <code>{mempelai}</code> nama mempelai</p>
+      <p class="sh-vars">Variabel: <code>{nama}</code> nama tamu &middot; <code>{link}</code> link undangan tamu &middot; <code>{mempelai}</code> nama mempelai &middot; <code>{tanggal}</code> hari &amp; tanggal acara</p>
       <div class="sh-btnrow">
         <button class="sh-btn ghost" type="button" id="shTplReset">Atur Ulang</button>
         <button class="sh-btn ghost" type="button" data-close>Tutup</button>
@@ -4979,9 +4984,27 @@ html.template-crayon #boot .boot-line{background:linear-gradient(90deg,#ef7d9b,#
 
     /* ---------- teks pengantar ---------- */
     function defaultTpl(){
-      return 'Assalamu\u2019alaikum Warahmatullahi Wabarakatuh\n\nKepada Yth.\n{nama}\ndi tempat\n\nDengan memohon rahmat dan ridha Allah SWT, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk menghadiri pernikahan kami, ' + couple + ', pada ' + dateLine + '.\n\nUndangan digital kami:\n{link}\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila berkenan hadir dan memberikan doa restu.\n\nWassalamu\u2019alaikum Warahmatullahi Wabarakatuh';
+      return 'Assalamualaikum Warahmatullahi Wabarakatuh\n\nTanpa mengurangi rasa hormat, perkenankan kami mengundang Bapak/Ibu/Saudara/i *{nama}* untuk menghadiri acara kami.\n\n*Berikut link undangan kami,* untuk info lengkap dari acara bisa kunjungi :\n\n\u27a1 *{link}*\n\nMerupakan suatu kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan untuk hadir dan memberikan doa restu.\n\n*Mohon maaf perihal undangan hanya di bagikan melalui pesan ini.*\n\nTerima kasih banyak atas perhatiannya.\n\nWassalamualaikum Warahmatullahi Wabarakatuh\n\nSalam Hormat\n{mempelai}';
     }
     var template = lsGet(LS_TPL) || '';
+    /* Migrasi sekali: teks tersimpan yang masih persis template lama (ciri khas
+       kalimat & label link lamanya) diganti template baru. Teks yang sudah
+       diedit sendiri oleh mempelai tidak disentuh. */
+    if (template && template.indexOf('Undangan digital kami:') >= 0 &&
+        template.indexOf('bermaksud mengundang Bapak/Ibu/Saudara/i untuk menghadiri pernikahan kami,') >= 0 &&
+        template.indexOf('{tanggal}') < 0) {
+      template = '';
+      lsSet(LS_TPL, '');
+    }
+    /* Migrasi template bawaan sebelumnya (gaya "Kepada Yth. / Dengan memohon
+       rahmat") ke gaya contoh terbaru. Teks yang sudah diedit sendiri oleh
+       mempelai (tidak memuat ketiga ciri khas ini sekaligus) tidak disentuh. */
+    if (template && template.indexOf('Dengan memohon rahmat dan ridha Allah SWT, kami dengan penuh kebahagiaan bermaksud mengundang') >= 0 &&
+        template.indexOf('Silakan buka undangan digital kami melalui tautan berikut:') >= 0 &&
+        template.indexOf('Hormat kami,') >= 0) {
+      template = '';
+      lsSet(LS_TPL, '');
+    }
     var baseUrl = lsGet(LS_BASE) || DEFAULT_BASE;
 
     /* ---------- elemen ---------- */
@@ -5012,7 +5035,7 @@ html.template-crayon #boot .boot-line{background:linear-gradient(90deg,#ef7d9b,#
     }
     function guestMsg(g){
       var tpl = template || defaultTpl();
-      return tpl.split('{nama}').join(g.name).split('{link}').join(guestLink(g.name)).split('{mempelai}').join(couple);
+      return tpl.split('{nama}').join(g.name).split('{link}').join(guestLink(g.name)).split('{mempelai}').join(couple).split('{tanggal}').join(dateLine);
     }
     function normPhone(p){
       var d = String(p || '').replace(/[^\d]/g, '');
@@ -5363,7 +5386,7 @@ html.template-crayon #boot .boot-line{background:linear-gradient(90deg,#ef7d9b,#
     renderGuests();
 
     if (window.fetch) {
-      fetch(SB_URL + '/rest/v1/invitations?slug=eq.' + encodeURIComponent(slug) + '&select=id,data', { headers: HEAD })
+      fetch(SB_URL + '/rest/v1/invitations?slug=eq.' + encodeURIComponent(slug) + '&select=id,data', { headers: HEAD, cache: 'no-store' })
         .then(function(r){ return r.ok ? r.json() : Promise.reject(new Error('inv')); })
         .then(function(rows){
           if (rows && rows.length) {
