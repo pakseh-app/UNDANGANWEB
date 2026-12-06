@@ -525,19 +525,21 @@ html.template-crayon #boot .boot-line{background:linear-gradient(90deg,#ef7d9b,#
   *{margin:0;padding:0;box-sizing:border-box}
   html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
   body{font-family:var(--font-sans);background:#23201c;color:var(--ink);overflow-x:hidden}
-  /* foto latar terkunci: diam saat halaman di-scroll, zoom sangat perlahan & halus */
-  body::before{content:"";position:fixed;inset:0;z-index:0;
-    background:var(--fixed-bg) center 30%/cover no-repeat;
-    transform-origin:center 30%;
+  /* foto latar terkunci: diam saat halaman di-scroll. Bingkainya POTRET
+     selebar kolom undangan (maks 540px, sama dengan .main) di tengah layar —
+     BUKAN selebar layar landscape — supaya foto potret tampil utuh
+     proporsional seperti di HP dan tidak nge-zoom besar saat dibuka di
+     layar lebar. Di HP lebar bingkai = lebar layar, jadi tampilannya
+     persis kolom undangan. Gerakan zoom dipertahankan sangat perlahan
+     dan kecil (1 -> 1.03) di dalam bingkai potret itu. */
+  body::before{content:"";position:fixed;top:0;bottom:0;left:50%;z-index:0;
+    width:min(100%,540px);
+    background:var(--fixed-bg) center 28%/cover no-repeat;
+    transform:translateX(-50%);
+    transform-origin:center 28%;
     animation:fixedZoom 42s ease-in-out infinite alternate}
-  @keyframes fixedZoom{from{transform:scale(1.02)}to{transform:scale(1.06)}}
-  /* layar lebar (desktop): latar foto diburamkan dan diperluas melewati tepi
-     layar, supaya kolom undangan terbaca sebagai satu kolom HP yang rapi di
-     tengah — bukan foto tajam memenuhi layar yang terasa melebar aneh.
-     Di HP tampilannya tidak berubah sama sekali. */
-  @media (min-width:900px){
-    body::before{inset:-28px;filter:blur(16px) brightness(.94)}
-  }
+  @keyframes fixedZoom{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.03)}}
+  @media (prefers-reduced-motion:reduce){body::before{animation:none}}
   body.locked{overflow:hidden}
   .script{font-family:var(--font-script);font-weight:400}
   .serif{font-family:var(--font-serif)}
@@ -4350,7 +4352,15 @@ html.template-crayon #boot .boot-line{background:linear-gradient(90deg,#ef7d9b,#
          memicu unduh ulang dan foto terlihat berubah/berkedip */
       if (ci && ci.getAttribute('src') !== S(ph.countdown)) ci.src = ph.countdown;
     }
-    if (Array.isArray(ph.gallery) && ph.gallery.length) rebuildGallery(ph.gallery);
+    var galleryList = (Array.isArray(ph.gallery) ? ph.gallery.map(function(u){ return S(u); }).filter(function(u){ return !!u; }) : []);
+    if (galleryList.length) rebuildGallery(galleryList);
+    /* strip foto berjalan di bawah hero: WAJIB ikut foto admin — galeri
+       bila ada; bila galeri kosong, pakai daftar foto hero. Dulu strip
+       hanya dibangun sekali saat halaman dimuat dari galeri contoh
+       bawaan dan tidak pernah dibangun ulang, jadi sesudah foto hero
+       sinkron pun strip di bawahnya tetap foto contoh. */
+    var mqList = galleryList.length ? galleryList : heroList;
+    if (mqList.length) rebuildMarquee(mqList);
 
     /* ----- audio: file upload admin menggantikan piano bawaan ----- */
     var audio = isObj(d.audio) ? d.audio : {};
@@ -4375,7 +4385,15 @@ html.template-crayon #boot .boot-line{background:linear-gradient(90deg,#ef7d9b,#
      (strip marquee di bawah hero, termasuk korsel 3D tema Jawa) mengambil
      foto dari galeri, jadi item contohnya ikut dibuang dan wadahnya
      disembunyikan bila tidak ada foto sama sekali. */
-  function isSampleSrc(src){ return /^assets\//i.test(String(src || '').trim()); }
+  function isSampleSrc(src){
+    var s = String(src || '').trim();
+    if (!s) return false;
+    /* URL absolut: foto contoh bawaan selalu berkas assets/foto-<hex>.jpg
+       di origin sendiri; foto unggahan admin berasal dari storage
+       Supabase dan tidak pernah cocok pola ini */
+    if (/^https?:\/\//i.test(s)) return /\/assets\/foto-[0-9a-f]+\.(?:jpe?g|png|webp)$/i.test(s.split('?')[0]);
+    return /^(?:\.\/|\/)?assets\//i.test(s);
+  }
   function stripSamplePhotos(){
     if (SAMPLE_PHOTOS) return;
     document.querySelectorAll('.hero .ph img, .person .ph img, .story-card .ph img, .gal .ph img, .count-arch img').forEach(function(img){
@@ -4543,6 +4561,35 @@ html.template-crayon #boot .boot-line{background:linear-gradient(90deg,#ef7d9b,#
       btn.setAttribute('data-copy', num);
       btn.addEventListener('click', function(){ copyNumber(num, btn); });
       wrap.appendChild(btn);
+    });
+  }
+
+  /* ---------- strip foto berjalan (marquee) di bawah hero ----------
+     Dibangun ulang dari foto admin setiap data diterapkan: sumbernya
+     galeri admin, atau daftar foto hero bila galeri kosong. Daftar
+     digandakan sekali supaya animasi gesernya menyambung tanpa putus,
+     sama seperti bangun awal di skrip utama. */
+  function rebuildMarquee(urls){
+    var track = document.getElementById('marqueeTrack');
+    if (!track) return;
+    var list = [];
+    (urls || []).forEach(function(u){
+      var s = S(u);
+      if (s && list.indexOf(s) === -1) list.push(s);
+    });
+    var mq = document.querySelector('.marquee');
+    track.innerHTML = '';
+    if (!list.length) { if (mq) mq.style.display = 'none'; return; }
+    if (mq) mq.style.display = '';
+    var h2 = document.querySelector('.hero-overlay h2');
+    var alt = (h2 && h2.textContent.trim()) ? h2.textContent.trim() : 'Foto mempelai';
+    list.concat(list).forEach(function(u){
+      var item = document.createElement('div');
+      item.className = 'mq-item';
+      var im = document.createElement('img');
+      im.src = u; im.alt = alt; im.loading = 'lazy'; im.decoding = 'async';
+      item.appendChild(im);
+      track.appendChild(item);
     });
   }
 
@@ -5515,7 +5562,10 @@ html.template-crayon #boot .boot-line{background:linear-gradient(90deg,#ef7d9b,#
   }
   var galEl = document.querySelector('.gal');
   if (galEl && 'MutationObserver' in window) {
-    new MutationObserver(refreshCarousel).observe(galEl, { subtree: true, attributes: true, attributeFilter: ['src'] });
+    /* childList ikut dipantau: galeri diganti data admin dengan membangun
+       ulang seluruh isinya (bukan sekadar mengganti src), dan tanpa
+       childList korsel tetap memutar foto contoh bawaan */
+    new MutationObserver(refreshCarousel).observe(galEl, { subtree: true, attributes: true, attributeFilter: ['src'], childList: true });
   }
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) startRing(); });
 
