@@ -84,7 +84,7 @@ var __A={a0:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYF
        Space juga landing ini supaya bisa dinilai; contoh undangan tetap
        lewat ?template=elegant|premium|jawa. */
     var tplEarly = (qs.get('template') || '').trim().toLowerCase();
-    var hasTpl = (tplEarly === 'premium' || tplEarly === 'jawa' || tplEarly === 'elegant' || tplEarly === 'noir' || tplEarly === 'floral' || tplEarly === 'crayon' || tplEarly === 'rustic' || tplEarly === 'ocean' || tplEarly === 'vintage');
+    var hasTpl = (tplEarly === 'premium' || tplEarly === 'jawa' || tplEarly === 'elegant' || tplEarly === 'noir' || tplEarly === 'floral' || tplEarly === 'crayon' || tplEarly === 'rustic' || tplEarly === 'ocean' || tplEarly === 'vintage' || tplEarly === 'emerald');
     /* Segmen sisa yang sama dengan slug Space ini BUKAN slug pelanggan:
        sebagian URL pratinjau menyisipkan slug artifact/build-id sebagai
        segmen ekstra — buang supaya tidak terbaca sebagai slug undangan. */
@@ -104,7 +104,15 @@ var __A={a0:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYF
        Space polos kembali membuka beranda website seperti biasa. */
     var oceanPreviewDefault = false;
     var vintagePreviewDefault = false;
-    var home = !isProd ? (!explicitInv && !vintagePreviewDefault)
+    /* ===== Emerald Islami: DIBATALKAN user (kurang suka) =====
+       Pratinjau paksa Emerald DICABUT: pratinjau Space polos kembali
+       membuka beranda website seperti tema-tema sebelumnya. Emerald
+       TIDAK masuk katalog & landing (tetap 9 tema), tidak dipaksakan
+       di host mana pun; kode temanya dibiarkan terkunci tanpa pernah
+       aktif kecuali dipanggil eksplisit, dan 9 tema lama tidak
+       berubah sama sekali. */
+    var emeraldPreviewDefault = false;
+    var home = !isProd ? (!explicitInv && !vintagePreviewDefault && !emeraldPreviewDefault)
                        : (segs.length === 0 && !pathSlug && !explicitInv);
     var slug = rawSlug || pathSlug || 'nina-febri';
     if (katalog && slug.toLowerCase() === 'tema') slug = 'nina-febri';
@@ -116,12 +124,12 @@ var __A={a0:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYF
        foto diganti gradien tema (CSS di bawah) dan skrip sinkronisasi
        mengosongkan semua slot <img> contoh menjadi placeholder gradien. */
     var tplQ = (qs.get('template') || '').trim().toLowerCase();
-    var samplePhotos = katalog || home || oceanPreviewDefault || vintagePreviewDefault || slug.toLowerCase() === 'nina-febri' ||
-      ['elegant','premium','jawa','noir','floral','crayon','rustic','ocean','vintage'].indexOf(tplQ) >= 0;
+    var samplePhotos = katalog || home || oceanPreviewDefault || vintagePreviewDefault || emeraldPreviewDefault || slug.toLowerCase() === 'nina-febri' ||
+      ['elegant','premium','jawa','noir','floral','crayon','rustic','ocean','vintage','emerald'].indexOf(tplQ) >= 0;
     window.__samplePhotos = samplePhotos;
     if (!samplePhotos) document.documentElement.classList.add('no-sample');
     var siteRoot = '/' + (prefix.length ? prefix.join('/') + '/' : '');
-    window.__route = { slug: slug, share: share, katalog: katalog, katalogPath: katalogPath, pathSlug: pathSlug, siteRoot: siteRoot, home: home, preview: !isProd, prod: isProd, oceanPreview: oceanPreviewDefault, vintagePreview: vintagePreviewDefault };
+    window.__route = { slug: slug, share: share, katalog: katalog, katalogPath: katalogPath, pathSlug: pathSlug, siteRoot: siteRoot, home: home, preview: !isProd, prod: isProd, oceanPreview: oceanPreviewDefault, vintagePreview: vintagePreviewDefault, emeraldPreview: emeraldPreviewDefault };
     /* pembuat link cantik: (base, slug, nama) -> https://pakseh.my.id/<slug>?to=Nama */
     window.__prettyGuestLink = function(base, sl, name){
       var b = String(base || 'https://pakseh.my.id/').trim().split('?')[0].split('#')[0];
@@ -141,6 +149,20 @@ var __A={a0:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYF
     }
     if (share) document.documentElement.classList.add('share-mode');
     if (katalog) document.documentElement.classList.add('katalog-mode');
+    /* ===== Mode gelap/terang WEBSITE JUALAN (landing & katalog) =====
+       Pilihan tersimpan (localStorage 'pakseh-shop-mode') menang; tanpa
+       pilihan, ikut prefers-color-scheme. Hanya kelas di <html>; seluruh
+       gaya gelap dikunci ke #homeView & #katalogView, jadi undangan
+       tamu TIDAK pernah terpengaruh. */
+    try {
+      var shopModeSaved = null;
+      try { shopModeSaved = localStorage.getItem('pakseh-shop-mode'); } catch(e2){}
+      if (shopModeSaved === 'dark' || (!shopModeSaved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('shop-dark');
+      } else if (shopModeSaved === 'light') {
+        document.documentElement.classList.add('shop-light');
+      }
+    } catch(e){}
     if (home) {
       document.documentElement.classList.add('home-mode');
       try { document.title = 'Pakseh Invitation — Undangan Digital Pernikahan'; } catch(e){}
@@ -160,10 +182,11 @@ var __A={a0:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYF
        walau tema sudah diganti & disimpan. Sekarang pratinjau mengikuti
        data admin persis seperti di domain produksi. */
     var tplParam = (qs.get('template') || '').trim().toLowerCase();
-    var tplValid = (tplParam === 'premium' || tplParam === 'jawa' || tplParam === 'elegant' || tplParam === 'noir' || tplParam === 'floral' || tplParam === 'crayon' || tplParam === 'rustic' || tplParam === 'ocean' || tplParam === 'vintage') ? tplParam : '';
-    /* Semua tema sudah rilis: pratinjau Space polos membuka beranda
-       website; ?template= eksplisit tetap menang sebagai demo tema. */
-    window.__templateParam = tplValid || (vintagePreviewDefault ? 'vintage' : '');
+    var tplValid = (tplParam === 'premium' || tplParam === 'jawa' || tplParam === 'elegant' || tplParam === 'noir' || tplParam === 'floral' || tplParam === 'crayon' || tplParam === 'rustic' || tplParam === 'ocean' || tplParam === 'vintage' || tplParam === 'emerald') ? tplParam : '';
+    /* 9 tema lama sudah rilis; Emerald masih pratinjau: di host
+       pratinjau, Space polos membuka demo Emerald; ?template=
+       eksplisit tetap menang sebagai demo tema. */
+    window.__templateParam = tplValid || (emeraldPreviewDefault ? 'emerald' : (vintagePreviewDefault ? 'vintage' : ''));
     if (window.__templateParam === 'premium') document.documentElement.classList.add('template-premium');
     if (window.__templateParam === 'jawa') document.documentElement.classList.add('template-jawa');
     if (window.__templateParam === 'noir') document.documentElement.classList.add('template-noir');
@@ -172,6 +195,7 @@ var __A={a0:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYF
     if (window.__templateParam === 'rustic') document.documentElement.classList.add('template-rustic');
     if (window.__templateParam === 'ocean') document.documentElement.classList.add('template-ocean');
     if (window.__templateParam === 'vintage') document.documentElement.classList.add('template-vintage');
+    if (window.__templateParam === 'emerald') document.documentElement.classList.add('template-emerald');
   } catch(e){}
 })();
 </script>
@@ -597,12 +621,66 @@ html.template-vintage #boot{background:linear-gradient(160deg,#6b4a2f,#3a2617 70
 html.template-vintage #boot .boot-eyebrow{color:#c19a5b}
 html.template-vintage #boot .boot-names{font-family:'Caveat',cursive;font-weight:700;font-size:clamp(52px,13.5vw,68px);letter-spacing:0;color:#f7ecd2}
 html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,#c19a5b)}
+/* ===== Template EMERALD ISLAMI (kritikal): cover & layar pembuka sejak frame pertama =====
+   Aktif hanya bila <html> ber-kelas template-emerald. Cover = PINTU MASJID
+   DUA DAUN: dua daun pintu hijau zamrud berpola girih emas menutupi layar,
+   lalu BERAYUN TERBUKA (kelas .ready) menyingkap foto di LENGKUNG MIHRAB
+   tengah, nama kaligrafi emas (Amiri) di bawah foto, tamu + tombol di
+   bawahnya. Tema lain tidak tersentuh. */
+html.template-emerald{background:#052e21}
+html.template-emerald #cover{text-align:center;color:#f3ecd4;flex-direction:column;align-items:center;justify-content:flex-start;
+  perspective:1100px;overflow:hidden;
+  background:
+   radial-gradient(90% 42% at 50% -6%,rgba(230,200,122,.20),rgba(230,200,122,0) 60%),
+   radial-gradient(120% 60% at 50% 112%,rgba(14,110,82,.55),rgba(14,110,82,0) 62%),
+   linear-gradient(180deg,#04231a,#06392b 46%,#052e21)}
+html.template-emerald #cover::before,html.template-emerald #cover::after{content:"";position:absolute;top:0;bottom:0;width:50.6%;z-index:5;pointer-events:none;
+  background:
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23c9a24b' stroke-width='1.1' opacity='.5'%3E%3Crect x='22' y='22' width='28' height='28'/%3E%3Crect x='22' y='22' width='28' height='28' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='5'/%3E%3Cpath d='M36 0v14M36 58v14M0 36h14M58 36h14'/%3E%3C/g%3E%3C/svg%3E") center/72px 72px,
+   linear-gradient(160deg,#0d6b4d,#06392b 55%,#04231a);
+  box-shadow:inset 0 0 0 3px rgba(201,162,75,.85),inset 0 0 0 7px rgba(4,35,26,.9),inset 0 0 0 9px rgba(201,162,75,.4),inset 0 0 64px rgba(0,0,0,.5);
+  transition:transform 1.7s cubic-bezier(.7,0,.25,1) .45s,opacity 1.2s ease 1.5s}
+html.template-emerald #cover::before{left:0;right:auto;border:none;border-radius:0;transform-origin:left center}
+html.template-emerald #cover::after{right:0;left:auto;border:none;border-radius:0;transform-origin:right center}
+html.template-emerald #cover.ready::before{transform:rotateY(-84deg);opacity:.96}
+html.template-emerald #cover.ready::after{transform:rotateY(84deg);opacity:.96}
+html.template-emerald #cover .cover-in{position:relative;z-index:2;margin:auto;padding:30px 26px 34px;width:min(94vw,500px);max-width:500px;text-align:center;color:#f3ecd4;
+  display:flex;flex-direction:column;align-items:center;background:none;border:none;box-shadow:none}
+html.template-emerald #cover .cover-in::before{content:"";order:2;display:block;width:min(56vw,228px);height:min(66vw,272px);margin:16px 0 4px;
+  border-radius:999px 999px 12px 12px;border:3px solid #c9a24b;outline:1.5px solid rgba(230,200,122,.55);outline-offset:5px;
+  box-shadow:0 26px 48px rgba(0,0,0,.55),inset 0 0 0 6px rgba(6,57,43,.35);
+  background:var(--cover-bg,var(--asset-a0)) center 20%/cover no-repeat}
+html.template-emerald #cover .cover-in::after{content:"";order:0;display:block;width:46px;height:46px;margin-bottom:2px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M31 5a15 15 0 1 0 12 20A17 17 0 0 1 31 5Z' fill='%23e6c87a'/%3E%3Cpath d='M36 4l1.5 4.2L42 9.6l-4.5 1.4L36 15.2 34.5 11 30 9.6l4.5-1.4Z' fill='%23e6c87a'/%3E%3C/svg%3E") center/contain no-repeat;
+  filter:drop-shadow(0 3px 8px rgba(230,200,122,.5))}
+html.template-emerald #cover .eyebrow{order:1;color:#e6c87a;letter-spacing:.46em;font-size:10.5px;font-weight:700}
+html.template-emerald #cover h1{order:3;font-family:'Amiri',serif;font-weight:700;font-size:clamp(44px,12vw,62px);letter-spacing:.01em;line-height:1.16;
+  margin:12px 0 4px;padding:0 4px;
+  background:linear-gradient(175deg,#f4e3ac 15%,#e6c87a 42%,#b98c2e 68%,#e9d18b);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#e6c87a;
+  filter:drop-shadow(0 3px 10px rgba(0,0,0,.45))}
+html.template-emerald #cover .date{order:4;color:#d9e8dc;letter-spacing:.28em;font-size:11.5px;text-transform:uppercase;font-weight:600;margin-top:6px}
+html.template-emerald #cover .cover-guest{order:5;color:#cfe0d2;text-align:center;font-size:13.5px;margin-top:20px;line-height:1.65}
+html.template-emerald #cover .cover-guest b{color:#f3ecd4}
+html.template-emerald #btnOpen{order:6;margin-top:18px;background:linear-gradient(180deg,#e9d18b,#c9a24b);color:#06392b;border:1px solid #f4e3ac;
+  border-radius:999px;box-shadow:0 14px 30px rgba(0,0,0,.5),0 0 0 5px rgba(201,162,75,.18);letter-spacing:.14em;font-weight:700}
+html.template-emerald #btnOpen:hover{background:linear-gradient(180deg,#f4e3ac,#d9b95c);color:#04231a}
+html.template-emerald #boot{background:linear-gradient(165deg,#0d6b4d,#06392b 55%,#04231a)}
+html.template-emerald #boot .boot-eyebrow{color:#e6c87a}
+html.template-emerald #boot .boot-names{font-family:'Amiri',serif;font-weight:700;font-size:clamp(46px,12vw,60px);letter-spacing:.01em;color:#f3ecd4}
+html.template-emerald #boot .boot-line{background:linear-gradient(90deg,#c9a24b,#e6c87a)}
+@media (prefers-reduced-motion:reduce){
+  html.template-emerald #cover::before,html.template-emerald #cover::after{transition:none}
+  html.template-emerald #cover.ready::before{transform:none;opacity:0}
+  html.template-emerald #cover.ready::after{transform:none;opacity:0}
+}
 </style>
 <link rel="preload" as="image" data-asset="a1"><script>document.currentScript.previousElementSibling.href=__A.a1</script>
 <link rel="preload" as="image" data-asset="a0"><script>document.currentScript.previousElementSibling.href=__A.a0</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 /* @font-face dipindah ke tabel asset dedup (di kepala dokumen) */
 /* @font-face dipindah ke tabel asset dedup (di kepala dokumen) */
@@ -2110,7 +2188,7 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
   body.template-noir .hero-dots{left:auto;right:10px;bottom:12px;justify-content:flex-end}
   body.template-noir .hero .marquee{margin:40px -22px 0;border-top:1px solid var(--n-line-soft);border-bottom:1px solid var(--n-line-soft);padding:10px 0}
   body.template-noir .mq-item{width:76px;height:76px;border-radius:2px;margin-right:10px}
-  body.template-noir .initials{justify-content:flex-start;margin-top:30px;gap:16px;width:auto;height:auto;
+  body.template-noir .initials{justify-content:center;text-align:center;margin-top:30px;gap:16px;width:auto;height:auto;
     border:none;border-radius:0;font-size:52px}
   body.template-noir .initials i{height:46px}
 
@@ -2152,16 +2230,18 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
   body.template-noir .count div:last-child span{color:var(--n-gold)}
   body.template-noir .count div:hover,body.template-noir .count div:active{transform:none;box-shadow:none}
 
-  /* ---------- 4) ACARA: daftar baris garis emas (tanpa kartu) ---------- */
+  /* ---------- 4) ACARA: kartu kaca hitam-emas blur di belakang tiap acara ---------- */
   body.template-noir section.event-sec{text-align:left;background:#060504}
   body.template-noir section.event-sec::before{display:none}
   body.template-noir section.event-sec::after{display:none}
   body.template-noir section.event-sec .sec-title::after{margin-left:0;transform-origin:left}
-  body.template-noir .event{background:transparent;border:none;border-radius:0;box-shadow:none;
-    -webkit-backdrop-filter:none;backdrop-filter:none;color:var(--n-body);
-    width:100%;max-width:none;margin:0;padding:30px 2px 32px 0;
+  body.template-noir .event{background:linear-gradient(180deg,rgba(32,27,19,.66),rgba(13,11,9,.8));
+    border:1px solid rgba(227,200,120,.38);border-radius:10px;
+    box-shadow:0 24px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(240,227,188,.14);
+    -webkit-backdrop-filter:blur(15px) saturate(1.15);backdrop-filter:blur(15px) saturate(1.15);color:var(--n-body);
+    width:100%;max-width:none;margin:22px 0 0;padding:30px 20px 32px 16px;
     display:grid;grid-template-columns:34px 1fr;column-gap:16px;text-align:left}
-  body.template-noir .event::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;inset:auto;
+  body.template-noir .event::before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;
     border:none;background:linear-gradient(90deg,var(--n-gold) 0%,rgba(201,162,75,.35) 55%,rgba(201,162,75,.06) 100%);
     transform:scaleX(0);transform-origin:left;transition:transform 1.1s cubic-bezier(.22,.61,.36,1) .25s}
   body.template-noir .event.visible::before{transform:scaleX(1)}
@@ -3326,7 +3406,7 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
      dikecilkan proporsional dari versi sebelumnya. */
   .brand-name,body.template-premium .brand-name,body.template-jawa .brand-name,
   body.template-noir .brand-name,body.template-floral .brand-name,
-  body.template-crayon .brand-name,body.template-rustic .brand-name,body.template-ocean .brand-name,body.template-vintage .brand-name{
+  body.template-crayon .brand-name,body.template-rustic .brand-name,body.template-ocean .brand-name,body.template-vintage .brand-name,body.template-emerald .brand-name{
     font-family:'Great Vibes',cursive;font-weight:400;
     font-size:clamp(27px,6.8vw,33px);line-height:1.25;letter-spacing:.01em}
 </style>
@@ -4238,6 +4318,302 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
 </style>
 <style>
 /* ================================================================
+   TEMPLATE "EMERALD" ISLAMI — tema kesepuluh (MASIH PRATINJAU,
+   belum masuk katalog & landing). Display BERBEDA total: HIJAU
+   ZAMRUD DALAM + EMAS + KREM, pola geometri Islami GIRIH, lengkung
+   MIHRAB, KUBAH, BULAN SABIT & BINTANG, LENTERA gantung berayun.
+   Hero lengkung besar + lentera ayun; mempelai DUA MENARA lengkung
+   berdampingan; countdown di dalam KUBAH & kotak lentera; acara
+   kartu mihrab berurutan garis emas; galeri JENDELA LENGKUNG MASJID
+   bervariasi seperti kaca patri; foto berjalan UNTAIAN LENTERA;
+   kisah jalur kaligrafi melengkung; gift hijau-emas berpola girih;
+   RSVP kartu lengkung; penutup SILUET MASJID senja. Ayat
+   (greeting.verse) tampil MENONJOL sebagai kartu zamrud-emas.
+   Hanya .template-emerald — 9 tema lain TIDAK tersentuh.
+   ================================================================ */
+  .template-emerald{
+    --em-deep:#04231a; --em-dark:#06392b; --em:#0b5a43; --em-2:#0e6e52;
+    --em-gold:#c9a24b; --em-gold2:#e6c87a; --em-goldlt:#f4e3ac;
+    --em-cream:#f7f1de; --em-cream2:#efe5c8; --em-ink:#17352b; --em-body:#3d574b; --em-sub:#7d8f83;
+    --em-girih:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23c9a24b' stroke-width='1.1'%3E%3Crect x='22' y='22' width='28' height='28'/%3E%3Crect x='22' y='22' width='28' height='28' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='5'/%3E%3Cpath d='M36 0v14M36 58v14M0 36h14M58 36h14'/%3E%3C/g%3E%3C/svg%3E");
+    --em-crescent:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M31 5a15 15 0 1 0 12 20A17 17 0 0 1 31 5Z' fill='%23c9a24b'/%3E%3Cpath d='M36 4l1.5 4.2L42 9.6l-4.5 1.4L36 15.2 34.5 11 30 9.6l4.5-1.4Z' fill='%23c9a24b'/%3E%3C/svg%3E");
+    --em-crescent-lt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M31 5a15 15 0 1 0 12 20A17 17 0 0 1 31 5Z' fill='%23e6c87a'/%3E%3Cpath d='M36 4l1.5 4.2L42 9.6l-4.5 1.4L36 15.2 34.5 11 30 9.6l4.5-1.4Z' fill='%23e6c87a'/%3E%3C/svg%3E");
+    --em-lantern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 76'%3E%3Cg stroke='%23e6c87a' stroke-width='1.6' fill='none'%3E%3Ccircle cx='20' cy='5' r='3.4'/%3E%3Cpath d='M20 8.5V13'/%3E%3Cpath d='M12 13h16l3.5 8h-23Z' fill='rgba(201,162,75,.35)'/%3E%3Cpath d='M10.5 21h19l-3 30h-13Z' fill='rgba(230,200,122,.16)'/%3E%3Cpath d='M13.5 51h13l-4.5 8h-4Z' fill='rgba(201,162,75,.35)'/%3E%3Cpath d='M20 59v6'/%3E%3C/g%3E%3Cellipse cx='20' cy='36' rx='5.5' ry='10' fill='%23ffd977' opacity='.85'/%3E%3Ccircle cx='20' cy='69' r='2.6' fill='%23e6c87a'/%3E%3C/svg%3E");
+    --em-mosque:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 110' preserveAspectRatio='xMidYMax slice'%3E%3Cg fill='%2304231a'%3E%3Crect x='0' y='100' width='480' height='10'/%3E%3Cpath d='M188 100v-30a52 40 0 0 1 104 0v30Z'/%3E%3Crect x='236' y='16' width='3' height='16'/%3E%3Ccircle cx='237.5' cy='13' r='3.4'/%3E%3Cpath d='M120 100v-16a30 22 0 0 1 60 0v16Z'/%3E%3Cpath d='M300 100v-16a30 22 0 0 1 60 0v16Z'/%3E%3Crect x='52' y='34' width='11' height='66'/%3E%3Cpath d='M46 34h23l-11.5-16Z'/%3E%3Crect x='48' y='52' width='19' height='5'/%3E%3Crect x='417' y='34' width='11' height='66'/%3E%3Cpath d='M411 34h23l-11.5-16Z'/%3E%3Crect x='413' y='52' width='19' height='5'/%3E%3Crect x='96' y='66' width='288' height='34'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  /* ---------- latar zamrud dalam berpola girih ---------- */
+  body.template-emerald{color:var(--em-body);
+    background:
+     var(--em-girih) center/72px 72px,
+     radial-gradient(110% 46% at 50% 0%,rgba(230,200,122,.13),rgba(230,200,122,0) 60%),
+     linear-gradient(180deg,#073d2a,#052e21 40%,#04231a)}
+  body.template-emerald::before{display:none!important}
+  /* kelopak diganti percik bintang emas jatuh perlahan */
+  body.template-emerald .petal{border-radius:50%;background:radial-gradient(circle,rgba(255,233,168,.95) 0%,rgba(230,200,122,.45) 42%,rgba(230,200,122,0) 72%);
+    box-shadow:0 0 10px 2px rgba(230,200,122,.35);animation-name:emSpark;animation-duration:19s!important}
+  body.template-emerald .petal:nth-child(3n){animation-duration:24s!important}
+  body.template-emerald .petal:nth-child(4n){animation-duration:15s!important}
+  @keyframes emSpark{0%{transform:translate3d(0,-4vh,0) rotate(0deg) scale(.65);opacity:0}
+    12%{opacity:.85}50%{transform:translate3d(calc(var(--sway,40px)*.4),48vh,0) rotate(160deg) scale(1)}
+    88%{opacity:.6}100%{transform:translate3d(var(--sway,40px),104vh,0) rotate(320deg) scale(.7);opacity:0}}
+  @keyframes emSway{from{transform:rotate(3.2deg)}to{transform:rotate(-3.2deg)}}
+  @keyframes emGlow{0%,100%{filter:drop-shadow(0 0 5px rgba(255,217,119,.45))}50%{filter:drop-shadow(0 0 13px rgba(255,217,119,.85))}}
+
+  /* ---------- tiap section = panel krem di atas zamrud ---------- */
+  body.template-emerald .main{background:transparent;box-shadow:none;padding:14px 0 4px}
+  body.template-emerald .main section{position:relative;overflow:clip;margin:0 10px 20px;padding:58px 24px 50px;border-radius:26px;
+    border:1px solid rgba(201,162,75,.55);
+    background-color:var(--em-cream);
+    background-image:var(--em-girih),linear-gradient(172deg,#fbf6e6,var(--em-cream) 55%,var(--em-cream2));
+    background-size:72px 72px,auto;background-position:center,0 0;background-repeat:repeat,no-repeat;
+    background-blend-mode:normal,normal;
+    box-shadow:0 24px 44px rgba(2,20,14,.5),inset 0 0 54px rgba(201,162,75,.08)}
+  body.template-emerald .main section::before{content:"";position:absolute;top:13px;left:50%;width:32px;height:32px;z-index:0;pointer-events:none;
+    background:var(--em-crescent) center/contain no-repeat;opacity:0;transform:translateX(-50%) scale(.35) rotate(-46deg);
+    transition:transform .65s cubic-bezier(.3,1.35,.45,1) .12s,opacity .35s ease .12s}
+  body.template-emerald .main section.emerald-inview::before{opacity:.95;transform:translateX(-50%) scale(1) rotate(0deg)}
+  body.template-emerald .main section>*{position:relative;z-index:1}
+  body.template-emerald .main section.hero,body.template-emerald .main section.closing{background:none;border:none;box-shadow:none;margin:0;border-radius:0}
+  body.template-emerald .main section.hero::before,body.template-emerald .main section.closing::before{display:none}
+
+  /* ---------- tipografi ---------- */
+  body.template-emerald .eyebrow{color:#9a7a2e;letter-spacing:.42em;font-weight:700}
+  body.template-emerald .sec-title{font-family:'Amiri',serif;font-weight:700;letter-spacing:.01em;text-transform:none;
+    font-size:clamp(36px,10vw,48px);color:var(--em-dark);line-height:1.2}
+  body.template-emerald .salam{font-family:'Amiri',serif;font-style:italic;font-weight:700;color:var(--em);font-size:clamp(25px,7vw,32px);line-height:1.5}
+  body.template-emerald .lead{color:var(--em-body);line-height:1.85;font-size:15.5px}
+  body.template-emerald .orn{color:var(--em-gold)}
+  body.template-emerald .orn::before{background:linear-gradient(90deg,transparent,var(--em-gold))}
+  body.template-emerald .orn::after{background:linear-gradient(90deg,var(--em-gold2),transparent)}
+  body.template-emerald .ph{background:linear-gradient(160deg,#dcefe2,#7fb894 55%,#0b5a43)}
+  body.template-emerald .ph::after{border-color:rgba(244,227,172,.65)}
+
+  /* ---------- tombol emas ---------- */
+  body.template-emerald .btn{background:linear-gradient(180deg,var(--em-gold2),var(--em-gold));color:var(--em-dark);border:1px solid #a8842f;
+    border-radius:999px;box-shadow:0 12px 24px rgba(6,57,43,.35);letter-spacing:.13em;text-transform:uppercase;font-weight:700}
+  body.template-emerald .btn:hover{transform:translateY(-2px);box-shadow:0 16px 28px rgba(6,57,43,.45)}
+  body.template-emerald .copy-btn{background:var(--em);color:var(--em-cream);border:1px solid var(--em-dark);box-shadow:0 8px 18px rgba(6,57,43,.35);border-radius:999px}
+  body.template-emerald .copy-btn:hover{background:var(--em-2)}
+  body.template-emerald #floatBtns button{background:rgba(6,57,43,.92);color:var(--em-gold2);border:1px solid rgba(201,162,75,.7)}
+  body.template-emerald #lightbox{background:rgba(4,35,26,.95)}
+  body.template-emerald #lightbox .box{border:2px solid var(--em-gold)}
+
+  /* ---------- hero: lengkung mihrab besar + lentera berayun ---------- */
+  body.template-emerald .main section.hero{padding:26px 16px 40px}
+  body.template-emerald .hero .ph{height:min(74svh,610px);min-height:470px;border-radius:999px 999px 18px 18px;
+    border:3px solid var(--em-gold);outline:1.5px solid rgba(230,200,122,.5);outline-offset:6px;
+    box-shadow:0 30px 54px rgba(2,20,14,.6)}
+  body.template-emerald .hero .ph::before{content:"";position:absolute;top:-4px;left:9%;width:36px;height:82px;z-index:4;pointer-events:none;border:none;
+    background:var(--em-lantern) center top/contain no-repeat;transform-origin:top center;
+    animation:emSway 4.8s ease-in-out infinite alternate,emGlow 3.4s ease-in-out infinite}
+  body.template-emerald .hero .ph::after{content:"";position:absolute;top:-4px;right:9%;left:auto;width:29px;height:66px;z-index:4;pointer-events:none;border:none;
+    background:var(--em-lantern) center top/contain no-repeat;transform-origin:top center;
+    animation:emSway 5.6s ease-in-out -2s infinite alternate-reverse,emGlow 3.4s ease-in-out -1.4s infinite}
+  body.template-emerald .hero-grad{background:linear-gradient(180deg,rgba(4,35,26,.16) 0%,transparent 34%,transparent 50%,rgba(4,35,26,.5) 76%,rgba(4,35,26,.9) 100%);z-index:1}
+  body.template-emerald .hero-overlay{z-index:3}
+  body.template-emerald .hero-overlay .eyebrow{color:var(--em-gold2);text-shadow:0 2px 8px rgba(4,35,26,.7)}
+  body.template-emerald .hero-overlay h2{font-family:'Amiri',serif;font-weight:700;letter-spacing:.01em;font-size:clamp(48px,13vw,68px);line-height:1.15;
+    background:linear-gradient(175deg,#f4e3ac 15%,#e6c87a 45%,#c39a3a 72%,#e9d18b);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:var(--em-gold2);
+    filter:drop-shadow(0 3px 10px rgba(0,0,0,.5))}
+  body.template-emerald.emerald-opened .hero-overlay h2{animation:emRise 1.3s cubic-bezier(.22,.61,.36,1) .25s both}
+  @keyframes emRise{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+  body.template-emerald .hero-overlay .date{color:#eef3e4;letter-spacing:.26em}
+  body.template-emerald .hero-dots{z-index:4}
+  body.template-emerald .hero-dots i{background:rgba(247,241,222,.45)}
+  body.template-emerald .hero-dots i.on{background:var(--em-gold2)}
+
+  /* ---------- foto berjalan: untaian lentera foto ---------- */
+  body.template-emerald .marquee{margin-top:40px;padding-top:6px;border-top:2px solid rgba(201,162,75,.55)}
+  body.template-emerald .marquee-track{animation-duration:56s;padding:30px 0 16px}
+  body.template-emerald .mq-item{position:relative;width:104px;height:128px;flex:none;margin-right:18px;overflow:visible;
+    transform-origin:top center;animation:emSway 5.4s ease-in-out infinite alternate}
+  body.template-emerald .mq-item:nth-child(3n+2){animation-duration:6.4s;animation-delay:-1.8s}
+  body.template-emerald .mq-item:nth-child(3n){animation-duration:4.7s;animation-delay:-3.1s}
+  body.template-emerald .mq-item::before{content:"";position:absolute;top:-27px;left:50%;width:2px;height:27px;margin-left:-1px;
+    background:linear-gradient(180deg,rgba(201,162,75,.15),var(--em-gold))}
+  body.template-emerald .mq-item::after{content:"";position:absolute;top:-33px;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#ffe9a8,var(--em-gold));box-shadow:0 0 8px rgba(230,200,122,.7)}
+  body.template-emerald .mq-item img{width:100%;height:100%;object-fit:cover;display:block;border-radius:999px 999px 9px 9px;
+    border:2.5px solid var(--em-gold);box-shadow:0 14px 24px rgba(2,20,14,.45)}
+  body.template-emerald .initials{color:var(--em-cream);font-family:'Amiri',serif;font-weight:700;font-size:54px;gap:14px}
+  body.template-emerald .initials i{background:var(--em-crescent-lt) center/contain no-repeat;height:36px;width:36px}
+  body.template-emerald .initials-line{background:linear-gradient(90deg,transparent,var(--em-gold),transparent);height:1.5px}
+
+  /* ---------- mempelai: dua menara lengkung berdampingan ---------- */
+  body.template-emerald .main section:has(.person){display:flex;flex-wrap:wrap;justify-content:center;column-gap:12px}
+  body.template-emerald .main section:has(.person)>.salam,
+  body.template-emerald .main section:has(.person)>.lead,
+  body.template-emerald .main section:has(.person)>.heart-divider{flex:1 1 100%}
+  body.template-emerald .person{flex:1 1 0;min-width:0;width:auto;margin:44px 0 0;flex-direction:column;align-items:stretch;text-align:center;
+    color:var(--em-ink);background:linear-gradient(178deg,#fdfaf0,var(--em-cream) 60%,var(--em-cream2));
+    border:1.5px solid var(--em-gold);border-radius:110px 110px 16px 16px;
+    box-shadow:0 20px 36px rgba(6,57,43,.28);padding:0 0 20px;overflow:visible}
+  body.template-emerald .person.bride{order:1}
+  body.template-emerald .person.groom{order:2;flex-direction:column}
+  body.template-emerald .main section:has(.person)>.heart-divider{order:3}
+  body.template-emerald .person::before{content:"";position:absolute;top:-17px;left:50%;transform:translateX(-50%);width:34px;height:34px;z-index:6;
+    border-radius:50%;background:var(--em-dark) var(--em-crescent-lt) center/20px 20px no-repeat;
+    border:1.5px solid var(--em-gold);box-shadow:0 8px 16px rgba(6,57,43,.35)}
+  body.template-emerald .person-strip,body.template-emerald .person.groom .person-strip{flex:none;height:46px;width:100%;
+    display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--em-2),var(--em-dark));
+    border:none;border-radius:110px 110px 0 0;border-bottom:2px solid var(--em-gold)}
+  body.template-emerald .person-strip span{writing-mode:horizontal-tb;transform:none;font-family:'Amiri',serif;font-weight:700;
+    font-size:14px;letter-spacing:.32em;text-transform:uppercase;color:var(--em-goldlt);white-space:nowrap}
+  body.template-emerald .person-main{flex-direction:column;width:100%}
+  body.template-emerald .person .ph{height:min(50vw,235px);margin:14px 14px 0;border-radius:999px 999px 9px 9px;flex:none;
+    border:2.5px solid var(--em-gold);box-shadow:0 14px 26px rgba(6,57,43,.3)}
+  body.template-emerald .person .ph::after{display:none}
+  body.template-emerald .person .ph img{object-position:center 10%;-webkit-mask-image:none;mask-image:none}
+  body.template-emerald .person-info{margin-top:0;padding:16px 12px 2px;position:relative;z-index:2}
+  body.template-emerald .person h3{font-family:'Amiri',serif;font-weight:700;color:var(--em-dark);font-size:clamp(21px,5.9vw,27px);line-height:1.25;text-shadow:none}
+  body.template-emerald .person .parents{color:var(--em-body);font-size:12.5px;line-height:1.65;margin-top:8px;text-shadow:none}
+  body.template-emerald .ig-btn{margin-top:13px;color:var(--em);border:1px solid var(--em-2);background:rgba(255,255,255,.75);font-size:12px;padding:7px 14px}
+  body.template-emerald .ig-btn:hover{background:var(--em);color:#fff}
+  body.template-emerald .heart-divider{color:var(--em-gold);margin:30px auto 2px}
+  body.template-emerald .heart-divider::before,body.template-emerald .heart-divider::after{background:linear-gradient(90deg,transparent,var(--em-gold));height:1.5px}
+  body.template-emerald .heart-divider::after{background:linear-gradient(90deg,var(--em-gold),transparent)}
+  body.template-emerald .amp{color:#9a7a2e;font-family:'Amiri',serif;font-weight:700}
+
+  /* ---------- countdown: foto di dalam kubah, kotak lentera ---------- */
+  body.template-emerald .count-arch{border-radius:999px 999px 14px 14px;filter:drop-shadow(0 24px 26px rgba(6,57,43,.35))}
+  body.template-emerald .count-arch .count-frame{border-radius:999px 999px 14px 14px;background:linear-gradient(160deg,var(--em-2),var(--em-dark) 60%,var(--em-deep))}
+  body.template-emerald .count-arch .count-frame::before{content:"";position:absolute;top:-34px;left:50%;transform:translateX(-50%);width:30px;height:30px;
+    background:var(--em-crescent) center/contain no-repeat;filter:drop-shadow(0 3px 6px rgba(201,162,75,.5))}
+  body.template-emerald .count-arch::before{border-radius:999px 999px 12px 12px;background:linear-gradient(160deg,#fdfaf0,var(--em-cream2))}
+  body.template-emerald .count-arch::after{border-radius:999px 999px 11px 11px;background:linear-gradient(160deg,var(--em-gold2),var(--em-gold) 55%,#a8842f)}
+  body.template-emerald .count-arch img{border-radius:999px 999px 9px 9px}
+  body.template-emerald .count div{background:rgba(253,250,240,.85);border:1.5px solid var(--em-gold);color:var(--em-dark);
+    border-radius:999px 999px 13px 13px;padding:22px 0 13px;box-shadow:0 16px 30px rgba(6,57,43,.22)}
+  body.template-emerald .count div::before{top:8px;width:12px;height:12px;background:var(--em-crescent) center/contain no-repeat;border-radius:0}
+  body.template-emerald .count div:last-child{background:linear-gradient(165deg,var(--em-2),var(--em-dark));border-color:var(--em-gold);color:var(--em-goldlt)}
+  body.template-emerald .count div:last-child::before{background-image:var(--em-crescent-lt)}
+  body.template-emerald .count b{font-family:'Amiri',serif;font-weight:700}
+  body.template-emerald .count span{color:#9a7a2e}
+  body.template-emerald .count div:last-child span{color:var(--em-gold2)}
+  body.template-emerald .divider i{background:var(--em-gold)}
+  body.template-emerald .divider::before{background:linear-gradient(90deg,transparent,rgba(201,162,75,.75))}
+  body.template-emerald .divider::after{background:linear-gradient(90deg,rgba(201,162,75,.75),transparent)}
+
+  /* ---------- ayat (greeting.verse) MENONJOL: kartu zamrud-emas ---------- */
+  body.template-emerald .ayat{max-width:480px;padding:40px 30px 36px;border-radius:130px 130px 20px 20px;text-align:center;
+    background:var(--em-girih) center/72px 72px,linear-gradient(165deg,var(--em-2),var(--em-dark) 55%,var(--em-deep));
+    border:2px solid var(--em-gold);outline:1.5px solid rgba(230,200,122,.5);outline-offset:5px;
+    box-shadow:0 26px 44px rgba(2,20,14,.45);color:#e9efdf}
+  body.template-emerald .ayat .arab{font-family:'Amiri',serif;font-size:clamp(24px,6.6vw,31px);line-height:2.05;color:var(--em-goldlt);font-weight:700}
+  body.template-emerald .ayat p{color:#dfe9d8}
+  body.template-emerald .ayat .src{color:var(--em-gold2);letter-spacing:.24em;font-weight:700}
+
+  /* ---------- acara: kartu mihrab berurutan garis emas ---------- */
+  body.template-emerald .event{position:relative;background:linear-gradient(178deg,#fdfaf0,var(--em-cream) 65%,var(--em-cream2));
+    border:1.5px solid var(--em-gold);border-radius:130px 130px 16px 16px;padding:54px 28px 38px;
+    box-shadow:0 20px 36px rgba(6,57,43,.26);color:var(--em-body)}
+  body.template-emerald .event ~ .event{margin-top:44px}
+  body.template-emerald .event ~ .event::before{content:"";position:absolute;left:50%;top:-45px;width:2px;height:45px;margin-left:-1px;
+    background:linear-gradient(180deg,rgba(201,162,75,.25),var(--em-gold))}
+  body.template-emerald .event ~ .event::after{content:"";position:absolute;left:50%;top:-24px;width:15px;height:15px;margin-left:-7.5px;
+    background:var(--em-crescent) center/contain no-repeat}
+  body.template-emerald .event h3{font-family:'Amiri',serif;font-weight:700;color:var(--em-dark);font-size:30px}
+  body.template-emerald .event .day{color:#9a7a2e}
+  body.template-emerald .dc-card{border-radius:110px 110px 18px 18px;border:1.5px solid var(--em-gold);
+    background:linear-gradient(178deg,#fdfaf0,var(--em-cream) 65%,var(--em-cream2));box-shadow:0 20px 36px rgba(6,57,43,.24)}
+  body.template-emerald .dc-script{font-family:'Amiri',serif;font-weight:700;color:var(--em-dark)}
+
+  /* ---------- kisah: jalur kaligrafi melengkung ---------- */
+  body.template-emerald .story::before{background:rgba(201,162,75,.35)}
+  body.template-emerald .story::after{background:linear-gradient(180deg,var(--em-gold),var(--em))}
+  body.template-emerald .story-item::before{background-color:var(--em-dark);
+    background-image:var(--em-crescent-lt);background-size:22px;box-shadow:0 8px 18px rgba(6,57,43,.35)}
+  body.template-emerald .story-item.active::before{background-color:var(--em-gold);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M31 5a15 15 0 1 0 12 20A17 17 0 0 1 31 5Z' fill='%2306392b'/%3E%3Cpath d='M36 4l1.5 4.2L42 9.6l-4.5 1.4L36 15.2 34.5 11 30 9.6l4.5-1.4Z' fill='%2306392b'/%3E%3C/svg%3E");
+    transform:translateY(-50%) scale(1.12)}
+  body.template-emerald .story-card{background:linear-gradient(178deg,#fdfaf0,var(--em-cream));border:1.5px solid rgba(201,162,75,.75);
+    border-radius:110px 110px 18px 18px;box-shadow:0 18px 36px rgba(6,57,43,.24)}
+  body.template-emerald .story-item:nth-child(odd) .story-card{transform:rotate(-.55deg)}
+  body.template-emerald .story-item:nth-child(even) .story-card{transform:rotate(.55deg)}
+  body.template-emerald .story-card .ph{border-radius:0}
+  body.template-emerald .story-item h3{font-family:'Amiri',serif;font-weight:700;color:var(--em-dark)}
+  body.template-emerald .story-year{color:#9a7a2e}
+
+  /* ---------- galeri: jendela lengkung masjid seperti kaca patri ---------- */
+  body.template-emerald .gal{gap:14px}
+  body.template-emerald .gal .ph{border:3px solid var(--em-gold);box-shadow:0 16px 30px rgba(6,57,43,.3),inset 0 0 0 2px rgba(247,241,222,.5)}
+  body.template-emerald .gal .ph::after{border:none;background:linear-gradient(155deg,rgba(230,200,122,.17),rgba(230,200,122,0) 42%,rgba(11,90,67,.13) 78%,rgba(230,200,122,.12))}
+  body.template-emerald .gal .ph:nth-child(4n+1){border-radius:999px 999px 10px 10px}
+  body.template-emerald .gal .ph:nth-child(4n+2){border-radius:62% 62% 10px 10px / 30% 30% 10px 10px}
+  body.template-emerald .gal .ph:nth-child(4n+3){border-radius:14px 999px 14px 999px}
+  body.template-emerald .gal .ph:nth-child(4n){border-radius:999px 999px 10px 10px}
+  body.template-emerald .gal .ph:hover{transform:translateY(-4px)}
+
+  /* ---------- gift: kartu hijau-emas pola geometri ---------- */
+  body.template-emerald .bank{border:1.5px solid var(--em-gold);color:var(--em-cream);
+    background:var(--em-girih) center/72px 72px,linear-gradient(150deg,var(--em-2),var(--em-dark) 58%,var(--em-deep));
+    box-shadow:0 22px 38px rgba(2,20,14,.5)}
+  body.template-emerald .bank .bname{font-family:'Amiri',serif;font-weight:700;color:var(--em-goldlt);letter-spacing:.06em}
+  body.template-emerald .bank .debit{color:var(--em-gold2)}
+  body.template-emerald .bank .num{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+  body.template-emerald .bank .lbl{color:#b9cfba}
+  body.template-emerald .bank .holder,body.template-emerald .bank .valid{color:var(--em-cream)}
+  body.template-emerald .bank .chip{background:linear-gradient(150deg,var(--em-goldlt),var(--em-gold) 55%,#a8842f);border-color:rgba(244,227,172,.8)}
+  body.template-emerald .bank .wave{stroke:var(--em-gold2)}
+
+  /* ---------- RSVP: kartu lengkung ---------- */
+  body.template-emerald .rsvp-form{background:linear-gradient(178deg,rgba(253,250,240,.94),rgba(247,241,222,.94));
+    border:1.5px solid var(--em-gold);border-radius:100px 100px 20px 20px;padding:40px 26px 30px;
+    box-shadow:0 20px 38px rgba(6,57,43,.26)}
+  body.template-emerald .rsvp-form label{color:#9a7a2e}
+  body.template-emerald .rsvp-form input,body.template-emerald .rsvp-form textarea,body.template-emerald .rsvp-form select{
+    border:1px solid rgba(201,162,75,.65);background:#fffdf4;color:var(--em-ink);border-radius:12px}
+  body.template-emerald .rsvp-form input:focus,body.template-emerald .rsvp-form textarea:focus,body.template-emerald .rsvp-form select:focus{border-color:var(--em);outline:2px solid rgba(14,110,82,.25)}
+  body.template-emerald .wish{background:rgba(253,250,240,.9);border:1px solid rgba(201,162,75,.55);border-radius:16px;color:var(--em-body)}
+  body.template-emerald .wish b{color:var(--em-dark)}
+
+  /* ---------- penutup: siluet masjid senja ---------- */
+  body.template-emerald .main section.closing{padding:64px 26px 168px;text-align:center;
+    background:
+     var(--em-mosque) bottom center/560px auto no-repeat,
+     linear-gradient(180deg,#fdf6dd 0%,#f3e2ac 26%,#a8bf8d 52%,#3f7d5f 74%,var(--em-dark) 92%,var(--em-deep))}
+  body.template-emerald .closing .eyebrow{color:#8a6d24}
+  body.template-emerald .closing .lead{color:#2c4a3a}
+  body.template-emerald .closing .salam{color:var(--em-dark)}
+  body.template-emerald .closing .names{font-family:'Amiri',serif;font-weight:700;color:var(--em-dark);font-size:clamp(38px,10vw,50px)}
+
+  /* ---------- footer undangan ---------- */
+  body.template-emerald footer{background:linear-gradient(180deg,var(--em-deep),#03170f);margin:0 -0px;padding-bottom:30px}
+  body.template-emerald .brand-name{color:var(--em-gold2)}
+  body.template-emerald .credit{color:#9db8a6}
+
+  /* ---------- animasi masuk khas Emerald ---------- */
+  body.template-emerald .gal .ph.reveal{transform:translateY(38px) scale(.95);transition:opacity .8s ease,transform .8s cubic-bezier(.22,.61,.36,1)}
+  body.template-emerald .gal .ph.reveal.visible{transform:none}
+  body.template-emerald .gal .ph.reveal.d1{transition-delay:.12s}
+  body.template-emerald .count.visible>div{animation:emPop .6s cubic-bezier(.3,1.4,.5,1) both}
+  body.template-emerald .count.visible>div:nth-child(2){animation-delay:.1s}
+  body.template-emerald .count.visible>div:nth-child(3){animation-delay:.2s}
+  body.template-emerald .count.visible>div:nth-child(4){animation-delay:.3s}
+  @keyframes emPop{from{opacity:0;transform:translateY(20px) scale(.8)}to{opacity:1;transform:none}}
+  body.template-emerald .gift-wrap.show .bank,body.template-emerald .gift-wrap.show .copy-btn{animation:emRise .65s cubic-bezier(.22,.61,.36,1) both}
+  body.template-emerald .gift-wrap.show>*:nth-child(2){animation-delay:.1s}
+  body.template-emerald .gift-wrap.show>*:nth-child(3){animation-delay:.2s}
+  body.template-emerald .gift-wrap.show>*:nth-child(4){animation-delay:.3s}
+  body.template-emerald .rsvp-form.visible>*{animation:emRise .5s cubic-bezier(.22,.61,.36,1) both}
+  body.template-emerald .rsvp-form.visible>*:nth-child(2){animation-delay:.05s}
+  body.template-emerald .rsvp-form.visible>*:nth-child(3){animation-delay:.1s}
+  body.template-emerald .rsvp-form.visible>*:nth-child(4){animation-delay:.15s}
+  body.template-emerald .rsvp-form.visible>*:nth-child(5){animation-delay:.2s}
+  body.template-emerald .rsvp-form.visible>*:nth-child(6){animation-delay:.25s}
+  body.template-emerald .rsvp-form.visible>*:nth-child(7){animation-delay:.3s}
+  @media (prefers-reduced-motion:reduce){
+    body.template-emerald .petal,body.template-emerald .hero .ph::before,body.template-emerald .hero .ph::after,
+    body.template-emerald .mq-item,body.template-emerald.emerald-opened .hero-overlay h2,
+    body.template-emerald .count.visible>div,body.template-emerald .gift-wrap.show .bank,
+    body.template-emerald .gift-wrap.show .copy-btn,body.template-emerald .rsvp-form.visible>*{animation:none!important}
+    body.template-emerald .main section::before{opacity:.95;transform:translateX(-50%) scale(1) rotate(0deg);transition:none}
+    body.template-emerald .gal .ph.reveal{transition:none}
+  }
+</style>
+<style>
+/* ================================================================
    OCEAN — ANIMASI TRANSISI MASUK "SAPUAN OMBAK & GELEMBUNG POP".
    Tiap section punya gerak khas: cover isi NAIK dari balik ombak,
    judul MEKAR dengan kerang tumbuh, kartu mempelai MENGAPUNG naik
@@ -4529,7 +4905,7 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
     var s = S(style).toLowerCase();
     var t = S(tpl).toLowerCase();
     var special = (t === 'premium' || t === 'jawa' || t === 'noir' || t === 'floral' ||
-                   t === 'crayon' || t === 'rustic' || t === 'ocean' || t === 'vintage');
+                   t === 'crayon' || t === 'rustic' || t === 'ocean' || t === 'vintage' || t === 'emerald');
     var de = document.documentElement;
     de.classList.toggle('cs-tengah', !special && s === 'tengah');
     de.classList.toggle('cs-kanan', !special && s === 'kanan-bawah');
@@ -4571,6 +4947,7 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
     var isRustic = tplName === 'rustic';
     var isOcean = tplName === 'ocean';
     var isVintage = tplName === 'vintage';
+    var isEmerald = tplName === 'emerald';
     document.documentElement.classList.toggle('template-premium', isPrem);
     document.documentElement.classList.toggle('template-jawa', isJawa);
     document.documentElement.classList.toggle('template-noir', isNoir);
@@ -4579,6 +4956,7 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
     document.documentElement.classList.toggle('template-rustic', isRustic);
     document.documentElement.classList.toggle('template-ocean', isOcean);
     document.documentElement.classList.toggle('template-vintage', isVintage);
+    document.documentElement.classList.toggle('template-emerald', isEmerald);
     if (document.body) {
       document.body.classList.toggle('template-premium', isPrem);
       document.body.classList.toggle('template-jawa', isJawa);
@@ -4588,8 +4966,9 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
       document.body.classList.toggle('template-rustic', isRustic);
       document.body.classList.toggle('template-ocean', isOcean);
       document.body.classList.toggle('template-vintage', isVintage);
+      document.body.classList.toggle('template-emerald', isEmerald);
     }
-    window.__template = isPrem ? 'premium' : (isJawa ? 'jawa' : (isNoir ? 'noir' : (isFloral ? 'floral' : (isCrayon ? 'crayon' : (isRustic ? 'rustic' : (isOcean ? 'ocean' : (isVintage ? 'vintage' : 'elegant')))))));
+    window.__template = isPrem ? 'premium' : (isJawa ? 'jawa' : (isNoir ? 'noir' : (isFloral ? 'floral' : (isCrayon ? 'crayon' : (isRustic ? 'rustic' : (isOcean ? 'ocean' : (isVintage ? 'vintage' : (isEmerald ? 'emerald' : 'elegant'))))))));
     applyCoverStyle(S(th.coverStyle), tplName);
     if (typeof th.veil === 'number') rs.setProperty('--veil', th.veil);
     if (typeof th.cardAlpha === 'number') rs.setProperty('--card-alpha', th.cardAlpha);
@@ -5010,6 +5389,7 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
     <option value="rustic">Rustic</option>
     <option value="ocean">Ocean</option>
     <option value="vintage">Vintage Retro</option>
+    <option value="emerald">Emerald Islami</option>
   </select>
 </div>
 
@@ -5093,6 +5473,7 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
     var isRustic = t === 'rustic';
     var isOcean = t === 'ocean';
     var isVintage = t === 'vintage';
+    var isEmerald = t === 'emerald';
     document.documentElement.classList.toggle('template-premium', isPrem);
     document.documentElement.classList.toggle('template-jawa', isJawa);
     document.documentElement.classList.toggle('template-noir', isNoir);
@@ -5101,6 +5482,7 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
     document.documentElement.classList.toggle('template-rustic', isRustic);
     document.documentElement.classList.toggle('template-ocean', isOcean);
     document.documentElement.classList.toggle('template-vintage', isVintage);
+    document.documentElement.classList.toggle('template-emerald', isEmerald);
     if (document.body) {
       document.body.classList.toggle('template-premium', isPrem);
       document.body.classList.toggle('template-jawa', isJawa);
@@ -5110,8 +5492,9 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
       document.body.classList.toggle('template-rustic', isRustic);
       document.body.classList.toggle('template-ocean', isOcean);
       document.body.classList.toggle('template-vintage', isVintage);
+      document.body.classList.toggle('template-emerald', isEmerald);
     }
-    window.__template = isPrem ? 'premium' : (isJawa ? 'jawa' : (isNoir ? 'noir' : (isFloral ? 'floral' : (isCrayon ? 'crayon' : (isRustic ? 'rustic' : (isOcean ? 'ocean' : (isVintage ? 'vintage' : 'elegant')))))));
+    window.__template = isPrem ? 'premium' : (isJawa ? 'jawa' : (isNoir ? 'noir' : (isFloral ? 'floral' : (isCrayon ? 'crayon' : (isRustic ? 'rustic' : (isOcean ? 'ocean' : (isVintage ? 'vintage' : (isEmerald ? 'emerald' : 'elegant'))))))));
     var sel = document.getElementById('selTemplate');
     if (sel) sel.value = window.__template;
     return window.__template;
@@ -5156,14 +5539,15 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
     if (selPreset) selPreset.addEventListener('change', function(){ applyThemePreset(selPreset.value); });
     var selTpl = document.getElementById('selTemplate');
     if (selTpl) {
-      selTpl.value = document.body.classList.contains('template-vintage') ? 'vintage'
-        : (document.body.classList.contains('template-ocean') ? 'ocean'
-        : (document.body.classList.contains('template-rustic') ? 'rustic'
-        : (document.body.classList.contains('template-crayon') ? 'crayon'
-        : (document.body.classList.contains('template-floral') ? 'floral'
-        : (document.body.classList.contains('template-noir') ? 'noir'
-        : (document.body.classList.contains('template-jawa') ? 'jawa'
-        : (document.body.classList.contains('template-premium') ? 'premium' : 'elegant')))))));
+      selTpl.value = document.body.classList.contains('template-emerald') ? 'emerald'
+        : document.body.classList.contains('template-vintage') ? 'vintage'
+        : document.body.classList.contains('template-ocean') ? 'ocean'
+        : document.body.classList.contains('template-rustic') ? 'rustic'
+        : document.body.classList.contains('template-crayon') ? 'crayon'
+        : document.body.classList.contains('template-floral') ? 'floral'
+        : document.body.classList.contains('template-noir') ? 'noir'
+        : document.body.classList.contains('template-jawa') ? 'jawa'
+        : document.body.classList.contains('template-premium') ? 'premium' : 'elegant';
       selTpl.addEventListener('change', function(){ applyTemplate(selTpl.value); });
     }
   }
@@ -5410,6 +5794,11 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
     function setHeroSlides(urls){
       var list = (urls || []).filter(function(u){ return typeof u === 'string' && u.trim(); });
       heroSlides.forEach(function(im){ im.remove(); });
+      /* buang juga <img> liar di .ph yang tidak terlacak daftar slide
+         (mis. foto markup bawaan): foto liar yang ikut terhitung
+         penggerak cadangan tema lain mengacaukan urutan slide dan
+         bisa menyala bersamaan dengan slide aktif (hero dobel) */
+      heroPh.querySelectorAll('img').forEach(function(im){ im.remove(); });
       heroSlides = [];
       heroCur = 0;
       var h2 = heroPh.querySelector('.hero-overlay h2');
@@ -5439,8 +5828,20 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
     setHeroSlides(initUrls);
     setInterval(function(){
       if (document.hidden || heroSlides.length < 2) return;
-      heroSlides[heroCur].classList.remove('on');
-      if (heroDots && heroDots.children[heroCur]) heroDots.children[heroCur].classList.remove('on');
+      /* SINKRON ULANG dari DOM sebelum melangkah: penggerak cadangan
+         milik tema lain (Rustic/Ocean/Vintage/Emerald) boleh memindah
+         kelas 'on' langsung di DOM tanpa tahu indeks penggerak ini.
+         Tanpa sinkron ulang, indeks basi membuat DUA slide menyandang
+         'on' bersamaan — hero tampil dobel transparan (foto hantu
+         bertumpuk) dan tidak pernah pulih. Kini posisi dibaca dari
+         slide yang benar-benar menyala, lalu 'on' dibersihkan dari
+         SEMUA slide sebelum satu slide berikutnya dinyalakan:
+         tepat satu foto tampil penuh setiap saat. */
+      var domOn = -1;
+      heroSlides.forEach(function(im, i){ if (im.classList.contains('on')) domOn = i; });
+      if (domOn >= 0) heroCur = domOn;
+      heroSlides.forEach(function(im){ im.classList.remove('on'); });
+      if (heroDots) Array.prototype.forEach.call(heroDots.children, function(d){ d.classList.remove('on'); });
       heroCur = (heroCur + 1) % heroSlides.length;
       heroSlides[heroCur].classList.add('on');
       if (heroDots && heroDots.children[heroCur]) heroDots.children[heroCur].classList.add('on');
@@ -5679,6 +6080,19 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
      bila tersedia, supaya data tiba sedini mungkin; fallback: fetch di sini. */
   var invPromise = window.__invDataPromise || fetch(SB_URL + '/rest/v1/invitations?slug=eq.' + encodeURIComponent(slug) + '&select=id,title,data,published,expires_at', { headers: HEAD, cache: 'no-store' })
     .then(function(r){ return r.ok ? r.json() : Promise.reject(new Error('invitations')); });
+  /* Fetch <head> yang GAGAL menyelesaikan promise sebagai null (bukan
+     reject) — dulu null itu diperlakukan sama seperti "data kosong",
+     sehingga halaman diam-diam bertahan pada CACHE kunjungan lama:
+     tema basi di cache (mis. Rustic dari sesi uji lama) terus tampil
+     walau admin sudah mengganti tema (keluhan: "pakai Elegant tapi
+     yang muncul bingkai kayu Rustic"). Sekarang kegagalan pertama
+     dicoba SEKALI lagi dengan permintaan segar sebelum cache dipakai. */
+  invPromise = invPromise.then(function(rows){
+    if (rows) return rows;
+    return fetch(SB_URL + '/rest/v1/invitations?slug=eq.' + encodeURIComponent(slug) + '&select=id,title,data,published,expires_at', { headers: HEAD, cache: 'no-store' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .catch(function(){ return null; });
+  });
 
   /* ===== Gerbang anti-kedip (satu-satunya jalan membuka cover) =====
      Cover TIDAK PERNAH ditampilkan sebelum: (1) data admin selesai diterapkan
@@ -5716,7 +6130,11 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
       var inv = rows[0];
       if (inv.id && window.__bindInvitation) window.__bindInvitation(inv.id);
       var fresh = isObj(inv.data) ? inv.data : {};
-      applyData(fresh);
+      /* satu isian data yang rusak tidak boleh membatalkan sisanya:
+         tema sudah diterapkan paling awal di dalam applyData, dan
+         kegagalan langkah lain tidak lagi membatalkan penyimpanan
+         cache & pembukaan gerbang di bawah */
+      try { applyData(fresh); } catch(e){}
       /* simpan data terakhir yang berhasil dimuat sebagai cache kunjungan berikutnya
          (cache hanya diterapkan tersembunyi + di-preload; tidak pernah ditampilkan
          sebelum data segar & foto final siap) */
@@ -5732,6 +6150,30 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
 
   /* ================= penerapan data ================= */
   function applyData(d){
+    /* ----- TEMA DITERAPKAN PALING AWAL, SENDIRIAN, TAK TERGANTUNG
+       LANGKAH LAIN ----- Dulu template & palet baru dipasang di
+       TENGAH applyData, sesudah puluhan langkah DOM lain. Sekali saja
+       langkah sebelumnya tersandung isian data pelanggan, penerapan
+       tema tidak pernah tercapai: kelas tema dari CACHE lama (yang
+       dipasang skrip gerbang demi anti-kedip) bertahan sampai akhir —
+       undangan yang adminnya sudah memakai Elegant tetap tampil
+       berbingkai kayu & foto gantung Rustic dari cache sesi uji
+       sebelumnya. Sekarang tema dari data yang sedang diterapkan
+       selalu menang lebih dulu; langkah sesudahnya tidak bisa
+       membatalkannya. Penerapan yang sama di dekat akhir fungsi
+       dipertahankan sebagai penegasan ulang yang tidak berbahaya. */
+    try {
+      var thFirst = isObj(d.theme) ? d.theme : {};
+      if (S(thFirst.colorPreset) && window.__applyThemePreset) {
+        window.__applyThemePreset(S(thFirst.colorPreset).toLowerCase());
+      }
+      if (window.__applyTemplate) {
+        window.__applyTemplate(window.__templateParam || S(thFirst.template));
+      }
+      if (window.__applyCoverStyle) {
+        window.__applyCoverStyle(S(thFirst.coverStyle), window.__templateParam || S(thFirst.template));
+      }
+    } catch(e){}
     /* ----- foto contoh Nina & Febri dikunci ke set prewedding asli -----
        Untuk slug nina-febri (undangan contoh semua tema), foto dari admin
        TIDAK dipakai: upload admin berisi set latar biru dan foto mempelai
@@ -7655,6 +8097,10 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
   .kat-foot-tag{font-size:10.5px;letter-spacing:.3em;text-transform:uppercase;color:#b7a68d;margin-top:4px}
   .kat-foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:18px}
   .kat-foot-links a{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:9px 15px;border-radius:999px;border:1px solid rgba(216,205,184,.4);color:#ece5d5;text-decoration:none}
+  /* pintu masuk pemilik: tautan Dashboard Admin di footer jualan — kecil & redup supaya tidak mengganggu pembeli */
+  .kat-foot-links a.admin-link,.hm-foot-links a.admin-link{display:inline-flex;align-items:center;gap:6px;opacity:.62;border-style:dashed;text-transform:none;letter-spacing:.04em}
+  .kat-foot-links a.admin-link:hover,.hm-foot-links a.admin-link:hover{opacity:1}
+  .kat-foot-links a.admin-link svg,.hm-foot-links a.admin-link svg{width:12px;height:12px;flex:none}
   .kat-copy{margin-top:20px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9a8f7d}
   @media (min-width:900px){
     .kat-steps{display:grid;grid-template-columns:repeat(3,1fr)}
@@ -7719,9 +8165,66 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
   .pv-vintage .pv-inside{background:#fdf7e3}.pv-vintage .pv-inside-names{font-family:'Caveat',cursive;font-weight:700;font-size:21px;color:#4a3421}.pv-vintage .pv-inside-label{color:#a84e28}.pv-vintage .pv-inside-line{background:linear-gradient(90deg,#c19a5b,#a84e28)}
   @media (max-width:380px){.kat-phones{gap:10px}.kat-phone{width:82px;height:164px}.kat-prev{height:206px}}
 </style>
+<style>
+/* ================================================================
+   MODE GELAP website jualan — aktif hanya dengan kelas .shop-dark
+   di <html> (tombol matahari/bulan di header landing & katalog;
+   pilihan tersimpan di localStorage). Semua aturan dikunci ke
+   #homeView & #katalogView: undangan tamu tidak terpengaruh.
+   ================================================================ */
+  .kat-head,.hm-hero2{position:relative}
+  .shop-mode-btn{position:absolute;top:10px;right:10px;width:42px;height:42px;border-radius:50%;z-index:6;cursor:pointer;
+    border:1.5px solid #c9b894;background:rgba(251,250,247,.88);color:#8a6d2f;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(55,50,45,.18)}
+  .shop-mode-btn svg{width:20px;height:20px}
+  .shop-mode-btn .ic-sun{display:none}
+  html.shop-dark .shop-mode-btn{background:rgba(38,32,23,.92);color:#e6c87a;border-color:#8a6d2f}
+  html.shop-dark .shop-mode-btn .ic-sun{display:block}
+  html.shop-dark .shop-mode-btn .ic-moon{display:none}
+  html.shop-dark.home-mode body,html.shop-dark.katalog-mode body{background:#16130e}
+  /* ----- katalog gelap ----- */
+  html.shop-dark #katalogView{--k-cream:#1d1913;--k-brown:#eadfc9;--k-dark:#f5efe1;--k-mut:#ab9d84;
+    color:#ddd2ba;background:linear-gradient(180deg,#171410 0%,#1d1913 300px,#1d1913 100%)}
+  html.shop-dark #katalogView .kat-card,html.shop-dark #katalogView .kat-feat,
+  html.shop-dark #katalogView .kat-step,html.shop-dark #katalogView .kat-faq details{background:#2a241b;border-color:#453a29}
+  html.shop-dark #katalogView .kat-lead,html.shop-dark #katalogView .kat-desc,
+  html.shop-dark #katalogView .kat-faq details p{color:#b6a98f}
+  html.shop-dark #katalogView .shop-search{background:#2a241b;border-color:#453a29;color:#f0e7d3}
+  html.shop-dark #katalogView .shop-search input{color:#f0e7d3}
+  html.shop-dark #katalogView .shop-search input::placeholder{color:#8d8071}
+  html.shop-dark #katalogView .shop-clear,html.shop-dark #katalogView .shop-count{background:#3a3226;color:var(--k-brown);border-color:#453a29}
+  html.shop-dark #katalogView .shop-sort{background:#2a241b;color:#f0e7d3;border-color:#453a29}
+  html.shop-dark #katalogView .kat-cat{background:#2a241b;color:var(--k-brown);border-color:#453a29}
+  html.shop-dark #katalogView .kat-cat.on{background:#c9a86a;color:#241d12;border-color:#c9a86a}
+  html.shop-dark #katalogView .kat-chips span{background:#3a3226;color:var(--k-brown);border-color:#453a29}
+  html.shop-dark #katalogView .kat-btn.look{color:var(--k-brown)}
+  html.shop-dark #katalogView .kat-logo{background:#2a241b;border-color:#453a29}
+  /* ----- landing gelap ----- */
+  html.shop-dark #homeView{--h-cream:#1d1913;--h-brown:#eadfc9;--h-dark:#f5efe1;--h-mut:#ab9d84;
+    color:#ddd2ba;background:#1d1913}
+  html.shop-dark #homeView .hm-col{background:#241f17;box-shadow:0 0 60px rgba(0,0,0,.55)}
+  html.shop-dark #homeView .hm-sec.alt{background:linear-gradient(180deg,#282219,#211c14)}
+  html.shop-dark #homeView .hm-card,html.shop-dark #homeView .hm-step,
+  html.shop-dark #homeView .hm-faq details{background:#2a241b;border-color:#453a29;box-shadow:0 22px 44px rgba(0,0,0,.35)}
+  html.shop-dark #homeView .hm-sub,html.shop-dark #homeView .hm-desc,
+  html.shop-dark #homeView .hm-faq details p,html.shop-dark #homeView .hm-lead2{color:#b6a98f}
+  html.shop-dark #homeView .shop-search{background:#2a241b;border-color:#453a29;color:#f0e7d3}
+  html.shop-dark #homeView .shop-search input{color:#f0e7d3}
+  html.shop-dark #homeView .shop-search input::placeholder{color:#8d8071}
+  html.shop-dark #homeView .shop-clear,html.shop-dark #homeView .shop-count{background:#3a3226;color:var(--h-brown);border-color:#453a29}
+  html.shop-dark #homeView .shop-sort{background:#2a241b;color:#f0e7d3;border-color:#453a29}
+  html.shop-dark #homeView .hm-cat{background:#2a241b;color:var(--h-brown);border-color:#453a29}
+  html.shop-dark #homeView .hm-cat.on{background:#c9a86a;color:#241d12;border-color:#c9a86a}
+  html.shop-dark #homeView .hm-foot{background:transparent;color:#ab9d84;border-top-color:#3a3226}
+  html.shop-dark #homeView .hm-foot-name{color:#f5efe1}
+  html.shop-dark #homeView .hm-foot-links a{border-color:#55482f;color:#eadfc9}
+  html.shop-dark #homeView .hm-logo,html.shop-dark #homeView .hm-logo2{background:#2a241b;border-color:#453a29}
+  html.shop-dark #homeView .hm-title{color:#f5efe1}
+</style>
 <div id="katalogView" aria-label="Katalog Tema Pakseh Invitation">
   <div class="kat-wrap">
     <header class="kat-head">
+      <button type="button" class="shop-mode-btn" data-shop-mode aria-label="Ganti mode gelap atau terang" aria-pressed="false"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"/></svg></button>
       <div class="kat-logo"><img data-asset="a21" alt="Logo Pakseh Invitation"><script>document.currentScript.previousElementSibling.src=__A.a21</script></div>
       <p class="kat-brand">Pakseh Invitation</p>
       <p class="kat-tag">Undangan Digital Pernikahan</p>
@@ -8150,6 +8653,7 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
         <a href="#katGrid">Tema &amp; Harga</a>
         <a data-example="elegant" href="https://pakseh.my.id/nina-febri?template=elegant">Contoh Undangan</a>
         <a data-order="" href="https://wa.me/6285156028912" target="_blank" rel="noopener">Chat WhatsApp</a>
+        <a class="admin-link" href="https://pakseh-app.github.io/admin/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Dashboard Admin</a>
       </div>
       <p class="kat-copy">© 2026 Pakseh Invitation</p>
     </footer>
@@ -8597,6 +9101,7 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
   <div class="hm-col">
 
     <header class="hm-hero2">
+      <button type="button" class="shop-mode-btn" data-shop-mode aria-label="Ganti mode gelap atau terang" aria-pressed="false"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"/></svg></button>
       <div class="hm-brand">
         <div class="hm-logo2" id="hmBrandLogo"><img data-asset="a21" alt="Logo Pakseh Invitation"><script>document.currentScript.previousElementSibling.src=__A.a21</script></div>
         <p class="hm-brand-name" id="hmBrandName">Pakseh Invitation</p>
@@ -9028,6 +9533,7 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
         <a href="#homeTema">Tema &amp; Harga</a>
         <a data-catalog-link href="https://pakseh.my.id/tema">Katalog</a>
         <a data-demo="elegant" href="https://pakseh.my.id/nina-febri?template=elegant">Contoh Undangan</a>
+        <a class="admin-link" href="https://pakseh-app.github.io/admin/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Dashboard Admin</a>
       </div>
       <div class="hm-socials">
         <a class="wa" href="https://wa.me/6285156028912" target="_blank" rel="noopener" aria-label="WhatsApp Pakseh Invitation"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.3.8-1.6 1.5-2.3 1.6-.6.1-1.4.1-2.2-.1-.5-.1-1.2-.4-2-.8-3.6-1.6-6-5.2-6.2-5.5-.2-.3-1.5-2-1.5-3.8s.9-2.7 1.3-3c.3-.4.7-.5 1-.5h.7c.2 0 .5 0 .8.6l1 2.4c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.7-.1l2.3 1.1c.3.1.5.2.6.4 0 .1 0 .7-.2 1.2Z"/></svg></a>
@@ -10258,6 +10764,176 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
 })();
 </script>
 <script>
+/* ================= EMERALD — mesin animasi "lentera & bulan sabit" =================
+   Aktif HANYA saat body ber-kelas .template-emerald. Bulan sabit di
+   puncak section MENGGAMBAR masuk (kelas .emerald-inview saat section
+   terlihat; pengamat dipasang setelah undangan dibuka supaya geraknya
+   terlihat tamu), nama hero NAIK setelah dibuka (.emerald-opened).
+   Percik bintang emas ditangani mesin kelopak global yang di-restyle
+   CSS. Tema lain tidak disentuh. */
+(function(){
+  "use strict";
+  function isEmerald(){ return !!(document.body && document.body.classList.contains('template-emerald')); }
+  var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function startGrow(){
+    if (!isEmerald()) return;
+    document.body.classList.add('emerald-armed');
+    var secs = document.querySelectorAll('.main section');
+    if (RM || !('IntersectionObserver' in window)) {
+      secs.forEach(function(s){ s.classList.add('emerald-inview'); });
+      return;
+    }
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if (e.isIntersecting) { e.target.classList.add('emerald-inview'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12 });
+    secs.forEach(function(s){ io.observe(s); });
+  }
+
+  var btnOpen = document.getElementById('btnOpen');
+  if (btnOpen) btnOpen.addEventListener('click', function(){
+    if (!isEmerald()) return;
+    document.body.classList.add('emerald-opened');
+    setTimeout(startGrow, 350);
+  });
+  setTimeout(function(){
+    if (isEmerald() && !document.body.classList.contains('locked')) startGrow();
+  }, 2600);
+})();
+</script>
+<script>
+/* ================= EMERALD — penjaga foto contoh demo =================
+   Khusus demo tema Emerald (pratinjau Space / ?template=emerald)
+   dengan mode foto contoh AKTIF (window.__samplePhotos): pastikan
+   foto contoh Nina & Febri tampil BERAGAM & BERBEDA di HERO
+   (slideshow berjalan), COUNTDOWN (di dalam kubah), dan FOTO
+   BERJALAN untaian lentera — tiga slot yang fotonya dipasang ulang
+   skrip lain saat runtime. Memakai set foto contoh tetap yang sama
+   dengan penjaga tema lain. Undangan pelanggan tanpa foto dan tema
+   lain TIDAK disentuh. */
+(function(){
+  "use strict";
+  if (!window.__samplePhotos) return;
+  var SAMPLE_HERO = __A.a12;
+  var SAMPLE_CD = __A.a6;
+  var SAMPLE_POOL = [
+    __A.a12,
+    __A.a0, __A.a13, __A.a14,
+    __A.a15, __A.a16, __A.a17,
+    __A.a18, __A.a19, __A.a20,
+    __A.a6,
+    __A.a7, __A.a8
+  ];
+  var SAMPLE_GALLERY = SAMPLE_POOL.slice(1, 11);
+  function isEmerald(){
+    return document.documentElement.classList.contains('template-emerald') ||
+      (document.body && document.body.classList.contains('template-emerald')) ||
+      window.__templateParam === 'emerald';
+  }
+  function imgBroken(img, stuck){
+    if (!img) return true;
+    if (img.style && img.style.visibility === 'hidden') return true;
+    if (img.complete) return !(img.naturalWidth > 0);
+    return !!stuck;
+  }
+  function fixCountdown(stuck){
+    var arch = document.querySelector('.count-arch');
+    if (!arch) return;
+    var img = arch.querySelector('img');
+    if (img && !imgBroken(img, stuck)) return;
+    if (img) img.remove();
+    var im = document.createElement('img');
+    im.src = SAMPLE_CD; im.alt = 'Nina & Febri'; im.style.visibility = 'visible';
+    arch.appendChild(im);
+  }
+  function distinctSrcs(imgs){
+    var seen = [];
+    imgs.forEach(function(im){
+      var s = im.getAttribute('src') || '';
+      if (s && seen.indexOf(s) === -1) seen.push(s);
+    });
+    return seen;
+  }
+  var lastHeroFix = 0, lastStripFix = 0;
+  function fixHero(stuck){
+    var ph = document.querySelector('.hero .ph');
+    if (!ph) return;
+    var slides = Array.prototype.slice.call(ph.querySelectorAll('img'));
+    var active = ph.querySelector('img.on') || slides[0];
+    if (slides.length >= 2 && distinctSrcs(slides).length >= 2 && active && !imgBroken(active, stuck)) return;
+    var now = Date.now();
+    if (now - lastHeroFix < 5000) return;
+    lastHeroFix = now;
+    if (window.__setHeroSlides) window.__setHeroSlides(SAMPLE_POOL.slice(0, 5));
+    else {
+      ph.querySelectorAll('img').forEach(function(im){ im.remove(); });
+      var im = document.createElement('img');
+      im.src = SAMPLE_HERO; im.alt = 'Nina & Febri'; im.className = 'on';
+      ph.appendChild(im);
+    }
+    var act = ph.querySelector('img.on') || ph.querySelector('img');
+    if (act) act.style.visibility = 'visible';
+  }
+  function fixStrip(){
+    var track = document.getElementById('marqueeTrack');
+    if (!track) return;
+    var imgs = Array.prototype.slice.call(track.querySelectorAll('.mq-item img'));
+    if (imgs.length && distinctSrcs(imgs).length >= 4) return;
+    var now = Date.now();
+    if (now - lastStripFix < 5000) return;
+    lastStripFix = now;
+    var mq = document.querySelector('.marquee');
+    if (mq && mq.style.display === 'none') mq.style.display = '';
+    track.innerHTML = '';
+    SAMPLE_GALLERY.concat(SAMPLE_GALLERY).forEach(function(u){
+      var item = document.createElement('div');
+      item.className = 'mq-item';
+      var im = document.createElement('img');
+      im.src = u; im.alt = 'Nina & Febri'; im.decoding = 'async';
+      item.appendChild(im);
+      track.appendChild(item);
+    });
+  }
+  function fix(stuck){
+    if (!isEmerald()) return;
+    fixCountdown(stuck);
+    fixHero(stuck);
+    fixStrip();
+  }
+  [900, 2200, 4200, 8000].forEach(function(ms){ setTimeout(function(){ fix(false); }, ms); });
+  [14000, 22000].forEach(function(ms){ setTimeout(function(){ fix(true); }, ms); });
+  if (document.readyState === 'complete') setTimeout(function(){ fix(false); }, 300);
+  else window.addEventListener('load', function(){ setTimeout(function(){ fix(false); }, 300); });
+  var btn = document.getElementById('btnOpen');
+  if (btn) btn.addEventListener('click', function(){ setTimeout(function(){ fix(false); }, 500); setTimeout(function(){ fix(true); }, 2500); });
+  /* penggerak cadangan slideshow hero: turun tangan hanya bila foto
+     aktif terbukti tidak berubah > 9,5 detik saat halaman terlihat */
+  var lastSlideSrc = null, lastSlideMove = Date.now();
+  setInterval(function(){
+    if (!isEmerald() || document.hidden) return;
+    var ph = document.querySelector('.hero .ph');
+    if (!ph) return;
+    var slides = ph.querySelectorAll('img');
+    if (slides.length < 2) return;
+    var cur = ph.querySelector('img.on') || slides[0];
+    var src = cur.getAttribute('src') || '';
+    var now = Date.now();
+    if (src !== lastSlideSrc) { lastSlideSrc = src; lastSlideMove = now; return; }
+    if (now - lastSlideMove < 9500) return;
+    var idx = Array.prototype.indexOf.call(slides, cur);
+    var next = slides[(idx + 1) % slides.length];
+    cur.classList.remove('on');
+    next.classList.add('on');
+    var dots = ph.querySelectorAll('.hero-dots i');
+    dots.forEach(function(d, i){ d.classList.toggle('on', i === (idx + 1) % slides.length); });
+    lastSlideSrc = next.getAttribute('src') || '';
+    lastSlideMove = now;
+  }, 4600);
+})();
+</script>
+<script>
 /* ===== TOKO: cari tema + urut harga (katalog & halaman depan) =====
    Filter langsung dari nama + deskripsi + fitur kartu; urutan harga dibaca
    dari harga yang tampil di kartu (jadi ikut harga terbaru dari admin).
@@ -10397,6 +11073,31 @@ html.template-vintage #boot .boot-line{background:linear-gradient(90deg,#a84e28,
     var msg = 'Halo Pakseh Invitation, saya mau pesan undangan digital tema ' + name + (price ? ' (' + price + ')' : '') + ' untuk ' + acara + '. Boleh info cara pesannya?';
     a.setAttribute('href', 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg));
   }, true);
+})();
+</script>
+<script>
+/* ===== MODE GELAP/TERANG website jualan: tombol matahari/bulan =====
+   Mengganti kelas .shop-dark di <html> dan menyimpan pilihan di
+   localStorage ('pakseh-shop-mode'). Kelas awal dipasang skrip rute
+   di <head> (pilihan tersimpan > prefers-color-scheme). Hanya
+   halaman jualan yang bergaya gelap; undangan tidak terpengaruh. */
+(function(){
+  "use strict";
+  var btns = document.querySelectorAll('[data-shop-mode]');
+  if (!btns.length) return;
+  function sync(){
+    var dark = document.documentElement.classList.contains('shop-dark');
+    btns.forEach(function(b){ b.setAttribute('aria-pressed', dark ? 'true' : 'false'); });
+  }
+  btns.forEach(function(b){
+    b.addEventListener('click', function(){
+      var dark = document.documentElement.classList.toggle('shop-dark');
+      document.documentElement.classList.toggle('shop-light', !dark);
+      try { localStorage.setItem('pakseh-shop-mode', dark ? 'dark' : 'light'); } catch(e){}
+      sync();
+    });
+  });
+  sync();
 })();
 </script>
 </body>
