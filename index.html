@@ -793,10 +793,23 @@ html.template-luxury #cover .eyebrow{color:#6b7178;letter-spacing:.5em;font-size
 html.template-luxury #cover h1{font-family:var(--font-serif,'Cormorant Garamond',serif);font-weight:500;font-size:clamp(47px,12.5vw,66px);letter-spacing:.02em;line-height:1.12;color:#2f3438;margin:14px 0 0}
 html.template-luxury #cover .date{color:#565d63;letter-spacing:.3em;font-size:11px;text-transform:uppercase;margin-top:13px}
 html.template-luxury #cover .date::after{display:none}
-html.template-luxury #cover .cover-guest{margin-top:auto;color:#4a5055;text-align:center;font-size:13.5px;line-height:1.7}
+html.template-luxury #cover .cover-guest{margin-top:auto;color:#4a5055;text-align:center;font-size:13.5px;line-height:1.7;flex:none}
 html.template-luxury #cover .cover-guest b{color:#2f3438}
-html.template-luxury #btnOpen{margin-top:20px;background:linear-gradient(180deg,#ffffff,#dfe3e7);color:#33383c;border:1px solid rgba(255,255,255,.85);border-radius:999px;
+html.template-luxury #btnOpen{margin-top:20px;background:linear-gradient(180deg,#ffffff,#dfe3e7);color:#33383c;border:1px solid rgba(255,255,255,.85);border-radius:999px;flex:none;
   padding:13px 36px;font-size:12.5px;letter-spacing:.15em;font-weight:600;box-shadow:0 16px 32px rgba(64,68,72,.30);animation:none}
+/* ===== Perbaikan bug cover Luxury: tombol Save The Date TUMPANG TINDIH
+   Buka Undangan (laporan user + screenshot) =====
+   Save The Date itu tombol milik HERO (.lx-std di blok teks hero), BUKAN
+   isi cover. Cover Luxury bergradien putih semi-transparan dan selama
+   cover terkunci (body.locked) isi undangan di bawahnya tetap dirender —
+   di webview tertentu lapisan hero tembus ke atas cover tepat di area
+   bawah, sehingga tombol Save The Date tampil berdampingan & tertimpa
+   tombol Buka Undangan. Selama cover Luxury terkunci, seluruh isi
+   undangan + tombol melayang disembunyikan total; isinya muncul lagi
+   begitu undangan dibuka (kelas locked dicabut skrip pembuka, bersamaan
+   dengan animasi memudar cover & animasi masuk hero Luxury). Tema lain
+   tidak tersentuh. */
+html.template-luxury body.locked .layout,html.template-luxury body.locked .float-btns{visibility:hidden}
 html.template-luxury #boot{background:linear-gradient(170deg,#fdfdfd,#e9edf0)}
 html.template-luxury #boot .boot-eyebrow{color:#8a9096}
 html.template-luxury #boot .boot-names{font-family:var(--font-serif,'Cormorant Garamond',serif);font-weight:500;font-size:clamp(42px,11.5vw,58px);letter-spacing:.02em;color:#3a4045}
@@ -5252,6 +5265,14 @@ html.template-luxury #boot .boot-line{background:linear-gradient(90deg,#c9ced3,#
     --lx-mist:#f4f5f6;--lx-grey:#e9ebed;--lx-body:#6e7479;--lx-line:rgba(154,161,168,.45);
     background:linear-gradient(180deg,#fdfdfd,#e9edf0 55%,#eef1f3)}
   body.template-luxury::before{display:none!important}
+  /* cover Luxury terkunci: isi undangan disembunyikan total di balik
+     cover — tombol Save The Date hero (.lx-std) tidak boleh tembus &
+     tumpang tindih tombol Buka Undangan (bug yang dilaporkan user).
+     Berlaku juga bila tema Luxury datang dari data admin (kelas di
+     <body>, bukan ?template= di <html>); pasangan aturan yang sama ada
+     di CSS kritikal <head> untuk demo ?template=luxury sejak frame
+     pertama. Isi tampil lagi saat skrip pembuka mencabut .locked. */
+  body.template-luxury.locked .layout,body.template-luxury.locked .float-btns{visibility:hidden}
   body.template-luxury .main{background:#fff;box-shadow:0 0 60px rgba(74,76,78,.15)}
   body.template-luxury section{padding:88px 30px;background:#fff}
   body.template-luxury section.alt{background:#f4f5f6}
@@ -5784,6 +5805,24 @@ html.template-luxury #boot .boot-line{background:linear-gradient(90deg,#c9ced3,#
     mask-image:linear-gradient(to bottom,rgba(0,0,0,0) 0%,rgba(0,0,0,.12) 10%,rgba(0,0,0,.55) 24%,rgba(0,0,0,.9) 38%,rgba(0,0,0,1) 52%)}
   body.template-luxury section.closing::before{content:"";position:absolute;top:auto;transform:none;left:0;right:0;bottom:0;height:min(118vw,470px);z-index:1;pointer-events:none;
     background:linear-gradient(to bottom,#e9ebed 0%,rgba(233,235,237,.88) 26%,rgba(233,235,237,.42) 58%,rgba(233,235,237,0) 100%) top/100% 44% no-repeat}
+  /* ---------- penutup: FOTO ASLI <img> (perbaikan "foto penutup hilang") ----------
+     Di live, --closing-bg diganti URL foto dari admin; foto yang hanya
+     dilukis sebagai background ::after bermasker hilang TANPA cadangan
+     bila URL itu gagal dimuat — menyisakan bidang abu kosong di bawah
+     nama (screenshot user). Skrip Luxury kini menyisipkan foto penutup
+     sebagai elemen <img> asli (.lx-close-photo, kelas .lx-photo-on di
+     section): <img> yang gagal dimuat ditangani pengaman gambar halaman
+     (dicoba ulang, lalu ditukar foto bawaan), jadi foto selalu tampil.
+     Pudar atasnya memakai lapisan gradien di atas foto, BUKAN masker,
+     supaya tidak bergantung pada dukungan mask browser. Bila skrip
+     tidak berjalan, ::after lama tetap melukis foto seperti sebelumnya. */
+  body.template-luxury section.closing.lx-photo-on{padding-bottom:0}
+  body.template-luxury section.closing.lx-photo-on::after{background:none}
+  body.template-luxury section.closing.lx-photo-on::before{display:none}
+  body.template-luxury .lx-close-photo{position:relative;z-index:1;display:block;margin:14px -24px 0;height:min(118vw,470px);overflow:hidden;background:#dfe3e6}
+  body.template-luxury .lx-close-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 27%;display:block}
+  body.template-luxury .lx-close-photo::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(to bottom,#e9ebed 0%,rgba(233,235,237,.86) 12%,rgba(233,235,237,.42) 27%,rgba(233,235,237,0) 52%)}
   body.template-luxury .closing .lx-thanks{font-family:var(--font-serif);font-size:26px;font-weight:500;
     letter-spacing:.005em;text-transform:none;color:var(--lx-deep);text-align:left}
   body.template-luxury .closing .eyebrow{color:var(--lx-deep);text-align:left}
@@ -12835,7 +12874,7 @@ html.template-luxury #boot .boot-line{background:linear-gradient(90deg,#c9ced3,#
     form.classList.add('lx-done');
   }
 
-  /* ---------- 6) penutup: judul Terimakasih ---------- */
+  /* ---------- 6) penutup: judul Terimakasih + foto <img> asli ---------- */
   function fixClosing(){
     if (!isLuxury()) return;
     var sec = document.querySelector('section.closing');
@@ -12846,6 +12885,36 @@ html.template-luxury #boot .boot-line{background:linear-gradient(90deg,#c9ced3,#
       eb.textContent = 'Terimakasih';
       eb.classList.add('lx-thanks');
     }
+    /* Foto penutup sebagai <img> asli (bukan hanya background ::after
+       dari --closing-bg): URL foto admin yang gagal dimuat membuat
+       background hilang tanpa cadangan (bidang abu kosong di bawah
+       nama — bug "foto penutup hilang"), sedangkan <img> ditangani
+       pengaman gambar halaman (muat ulang, lalu tukar foto bawaan)
+       sehingga foto selalu tampil. Sumber URL dibaca dari --closing-bg
+       final (bawaan / data admin); dibaca ulang tiap run() supaya URL
+       admin yang tiba belakangan tetap terpasang. */
+    var cs = '';
+    try { cs = getComputedStyle(document.documentElement).getPropertyValue('--closing-bg') || ''; } catch(e){}
+    var mm = cs.match(/url\(["']?([^"')]+)["']?\)/);
+    var url = mm ? mm[1] : __A.a1;
+    var wrap = sec.querySelector('.lx-close-photo');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'lx-close-photo';
+      wrap.setAttribute('aria-hidden', 'true');
+      var im = document.createElement('img');
+      im.alt = '';
+      im.loading = 'lazy';
+      im.decoding = 'async';
+      wrap.appendChild(im);
+      sec.appendChild(wrap);
+    }
+    var pic = wrap.querySelector('img');
+    if (pic && pic.getAttribute('data-lx-src') !== url) {
+      pic.setAttribute('data-lx-src', url);
+      pic.src = url;
+    }
+    sec.classList.add('lx-photo-on');
   }
 
   function run(){ fixHero(); fixPersons(); fixCountdown(); enhanceEvents(); fixRsvp(); fixClosing(); }
